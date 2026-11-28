@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Data;
+using Microsoft.Extensions.Configuration;
 using OrchardCore.Data.Migration;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using StrataCore.Application.Documents;
@@ -17,6 +19,13 @@ namespace StrataCore.Documents;
 
 public sealed class Startup : StartupBase
 {
+    private readonly IShellConfiguration _shellConfiguration;
+
+    public Startup(IShellConfiguration shellConfiguration)
+    {
+        _shellConfiguration = shellConfiguration;
+    }
+
     public override void ConfigureServices(IServiceCollection services)
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(StrataCollections.Documents));
@@ -25,6 +34,10 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<IDocumentRepository, YesSqlDocumentRepository>();
         services.AddScoped<DocumentService>();
+        services.AddScoped<DocumentVersioningService>();
+        services.AddSingleton<IDocumentContentStore, FileSystemDocumentContentStore>();
+        services.AddScoped<IDocumentPanelProvider, VersionsPanelProvider>();
+        services.AddSingleton(_ => _shellConfiguration.GetSection("StrataCore:Documents").Get<DocumentStorageOptions>() ?? new DocumentStorageOptions());
 
         services.AddNavigationProvider<DocumentsNavigation>();
         services.AddScoped<IWorkspaceSection, DocumentsSection>();
@@ -33,5 +46,6 @@ public sealed class Startup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         routes.MapDocumentEndpoints();
+        routes.MapVersionEndpoints();
     }
 }

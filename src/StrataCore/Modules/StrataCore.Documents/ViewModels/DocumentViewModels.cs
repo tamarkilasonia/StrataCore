@@ -94,3 +94,22 @@ public sealed class DocumentDetailsViewModel
 /// A partial view rendered on the details page of a document, with its model.
 /// </summary>
 public sealed record DocumentPanel(string ViewName, object Model, int Position);
+
+public sealed class VersionsPanelViewModel
+{
+    public ManagedDocument Document { get; set; }
+
+    public bool CanEdit { get; set; }
+
+    public bool CanUpload { get; set; }
+
+    public bool CanForceRelease { get; set; }
+
+    public DocumentCheckOut ActiveCheckOut { get; set; }
+
+    public bool IsCheckedOutByMe { get; set; }
+
+    public long MaxFileSizeMegabytes { get; set; }
+
+    public string AcceptedExtensions { get; set; }
+}
