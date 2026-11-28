@@ -1,0 +1,6 @@
+<Project>
+
+  <Import Project="..\Directory.Build.targets" />
+  <Import Project="..\..\OrchardCore\OrchardCore.Module.Targets\OrchardCore.Module.Targets.targets" />
+
+</Project>

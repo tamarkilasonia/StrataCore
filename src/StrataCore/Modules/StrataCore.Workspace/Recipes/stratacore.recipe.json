@@ -1,0 +1,69 @@
+{
+  "name": "StrataCore",
+  "displayName": "StrataCore",
+  "description": "Sets up StrataCore: enterprise document management, approval workflows, departments and analytics.",
+  "author": "Tamar Kilasonia",
+  "website": "https://github.com/tamarkilasonia/StrataCore",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [ "default" ],
+  "tags": [ "stratacore" ],
+
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.Admin",
+        "OrchardCore.Diagnostics",
+        "OrchardCore.Features",
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Security",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Users",
+
+        "TheAdmin",
+        "StrataCore.Theme",
+
+        "StrataCore.Workspace"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "StrataCore.Theme"
+    },
+    {
+      "name": "settings",
+      "HomeRoute": {
+        "Action": "Index",
+        "Controller": "Home",
+        "Area": "StrataCore.Workspace"
+      }
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Editor",
+          "Description": "Records managers: manage every document and its lifecycle.",
+          "Permissions": []
+        },
+        {
+          "Name": "Author",
+          "Description": "Contributors creating and maintaining their own documents.",
+          "Permissions": []
+        },
+        {
+          "Name": "Contributor",
+          "Description": "Contributors creating and maintaining their own documents.",
+          "Permissions": []
+        }
+      ]
+    }
+  ]
+}

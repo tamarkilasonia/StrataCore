@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>StrataCore.Application</RootNamespace>
+    <Nullable>enable</Nullable>
+    <GenerateLocalizationCatalog>false</GenerateLocalizationCatalog>
+    <Description>StrataCore application layer: use cases orchestrating the domain model through ports implemented by the modules.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StrataCore.Domain\StrataCore.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StrataCore.Tests" />
+  </ItemGroup>
+
+</Project>

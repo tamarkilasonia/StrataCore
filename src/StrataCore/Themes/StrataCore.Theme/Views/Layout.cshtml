@@ -1,0 +1,68 @@
+@inject INavigationManager NavigationManager
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var menu = isAuthenticated
+        ? await NavigationManager.BuildMenuAsync("strata", ViewContext)
+        : [];
+    var currentPath = (Context.Request.PathBase + Context.Request.Path).ToString();
+    var rootPath = (Context.Request.PathBase + "/").ToString();
+
+    // The home entry is only active on the home page, the others on every page below them.
+    bool IsActive(string href) => !string.IsNullOrEmpty(href) && href != "#" &&
+        (string.Equals(href, currentPath, StringComparison.OrdinalIgnoreCase) ||
+        (href != rootPath && currentPath.StartsWith(href, StringComparison.OrdinalIgnoreCase)));
+}
+<!DOCTYPE html>
+<html lang="@Orchard.CultureName()" dir="@Orchard.CultureDir()">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@RenderTitleSegments("StrataCore", "before")</title>
+    <style asp-name="bootstrap" version="5" at="Head"></style>
+    <style asp-name="font-awesome" version="7" at="Head"></style>
+    <style asp-name="StrataCore" asp-src="~/StrataCore.Theme/css/strata.css" depends-on="bootstrap" at="Head"></style>
+    <script asp-name="bootstrap" version="5" at="Foot"></script>
+    <resources type="Header" />
+</head>
+<body class="strata @(isAuthenticated ? "strata-app" : "strata-public")">
+    @if (isAuthenticated)
+    {
+        <aside class="strata-sidebar" aria-label="@T["Workspace navigation"]">
+            <a class="strata-brand" href="~/">
+                <span class="strata-logo" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                <span>StrataCore</span>
+            </a>
+            <nav>
+                <ul class="strata-nav">
+                    @foreach (var item in menu)
+                    {
+                        var active = IsActive(item.Href);
+                        <li>
+                            <a href="@item.Href" id="@item.Id" class="@(active ? "active" : null)" aria-current="@(active ? "page" : null)">@item.Text</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+            <div class="strata-sidebar-footer">
+                <div class="strata-user">
+                    <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                    <span>@User.Identity!.Name</span>
+                </div>
+                <form asp-area="OrchardCore.Users" asp-controller="Account" asp-action="LogOff" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-light w-100">@T["Sign out"]</button>
+                </form>
+            </div>
+        </aside>
+    }
+    <div class="strata-main">
+        <main class="strata-content">
+            @await RenderSectionAsync("Messages", required: false)
+            @await RenderBodyAsync()
+        </main>
+        <footer class="strata-footer">
+            StrataCore &middot; @T["Built on the Orchard Core Framework"]
+        </footer>
+    </div>
+    <resources type="FootScript" />
+</body>
+</html>

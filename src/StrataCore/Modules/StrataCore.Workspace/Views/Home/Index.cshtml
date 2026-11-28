@@ -1,0 +1,34 @@
+@model WorkspaceHomeViewModel
+@{
+    Title.AddSegment(T["Workspace"]);
+}
+
+<div class="strata-page-header">
+    <div>
+        <h1>@T["Welcome, {0}", Model.UserName]</h1>
+        <p>@T["Your enterprise documents, approvals and insights in one place."]</p>
+    </div>
+</div>
+
+@if (Model.Sections.Count == 0)
+{
+    <div class="strata-card">
+        <p class="mb-0">@T["No workspace section is available to your account yet. Ask an administrator to grant you access."]</p>
+    </div>
+}
+else
+{
+    <div class="strata-tiles">
+        @foreach (var tile in Model.Sections)
+        {
+            <a class="strata-tile" href="@tile.Url">
+                <h2>@tile.Title</h2>
+                @if (!string.IsNullOrEmpty(tile.Metric))
+                {
+                    <div class="strata-metric">@tile.Metric</div>
+                }
+                <p>@tile.Description</p>
+            </a>
+        }
+    </div>
+}
