@@ -18,11 +18,15 @@ public static class Capability
     /// <summary>View the workspace and the documents visible to everyone.</summary>
     public const string AccessWorkspace = "StrataAccessWorkspace";
 
+    /// <summary>Create departments and manage their members.</summary>
+    public const string ManageDepartments = "StrataManageDepartments";
+
     public static IReadOnlyList<string> All { get; } =
     [
         AccessWorkspace,
         ContributeDocuments,
         ManageAllDocuments,
         AccessClassifiedDocuments,
+        ManageDepartments,
     ];
 }

@@ -1,0 +1,95 @@
+@model IReadOnlyList<Department>
+@{
+    Title.AddSegment(T["Departments"]);
+    var names = (IReadOnlyDictionary<string, string>)ViewData["UserNames"];
+    var canManage = (bool)ViewData["CanManage"];
+    var mine = (IReadOnlySet<string>)ViewData["MyDepartments"];
+}
+
+<div class="strata-page-header">
+    <div>
+        <h1>@T["Departments"]</h1>
+        <p>@T["Members of a department see its confidential documents."]</p>
+    </div>
+</div>
+
+@if (canManage)
+{
+    <form asp-action="Create" method="post" class="strata-card mb-3 row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="name" class="form-label">@T["Name"]</label>
+            <input id="name" name="name" class="form-control" required maxlength="@Department.NameMaxLength" />
+        </div>
+        <div class="col-md-2">
+            <label for="code" class="form-label">@T["Code"]</label>
+            <input id="code" name="code" class="form-control text-uppercase" required maxlength="@Department.CodeMaxLength" />
+        </div>
+        <div class="col-md-4">
+            <label for="description" class="form-label">@T["Description"]</label>
+            <input id="description" name="description" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">@T["Add department"]</button>
+        </div>
+    </form>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="strata-card"><p class="mb-0">@T["No department yet."]</p></div>
+}
+
+<div class="strata-tiles">
+    @foreach (var department in Model)
+    {
+        <section class="strata-card" style="margin-top: 0">
+            <div class="d-flex justify-content-between">
+                <h2>@department.Name <span class="strata-badge">@department.Code</span></h2>
+                @if (mine.Contains(department.DepartmentId))
+                {
+                    <span class="strata-badge strata-badge-approved">@T["Member"]</span>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(department.Description))
+            {
+                <p class="text-muted">@department.Description</p>
+            }
+            <ul class="list-unstyled">
+                @foreach (var userId in department.MemberUserIds)
+                {
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span>
+                            @names[userId]
+                            @if (userId == department.ManagerUserId)
+                            {
+                                <span class="strata-badge strata-badge-internal">@T["Manager"]</span>
+                            }
+                        </span>
+                        @if (canManage && userId != department.ManagerUserId)
+                        {
+                            <form asp-action="RemoveMember" asp-route-id="@department.DepartmentId" asp-route-userId="@userId" method="post">
+                                <button type="submit" class="btn btn-sm btn-link text-danger">@T["Remove"]</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (canManage)
+            {
+                <form asp-action="AddMember" asp-route-id="@department.DepartmentId" method="post" class="d-flex gap-2 mb-2">
+                    <label for="member-@department.DepartmentId" class="visually-hidden">@T["User name or email"]</label>
+                    <input id="member-@department.DepartmentId" name="user" class="form-control form-control-sm" placeholder="@T["User name or email"]" required />
+                    <button type="submit" class="btn btn-sm btn-primary">@T["Add"]</button>
+                </form>
+                <form asp-action="AssignManager" asp-route-id="@department.DepartmentId" method="post" class="d-flex gap-2 mb-2">
+                    <label for="manager-@department.DepartmentId" class="visually-hidden">@T["Manager"]</label>
+                    <input id="manager-@department.DepartmentId" name="user" class="form-control form-control-sm" placeholder="@T["Manager user name"]" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">@T["Set manager"]</button>
+                </form>
+                <form asp-action="Delete" asp-route-id="@department.DepartmentId" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">@T["Delete department"]</button>
+                </form>
+            }
+        </section>
+    }
+</div>

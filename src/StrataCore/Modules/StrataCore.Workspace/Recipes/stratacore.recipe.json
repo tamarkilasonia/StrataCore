@@ -30,7 +30,8 @@
         "StrataCore.Theme",
 
         "StrataCore.Workspace",
-        "StrataCore.Documents"
+        "StrataCore.Documents",
+        "StrataCore.Organization"
       ]
     },
     {
