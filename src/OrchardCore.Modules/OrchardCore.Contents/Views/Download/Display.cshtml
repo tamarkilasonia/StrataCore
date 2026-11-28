@@ -1,0 +1,57 @@
+@model DisplayJsonContentItemViewModel
+@using OrchardCore.ContentManagement.Metadata.Models
+@using OrchardCore.Localization.Data
+@inject IAuthorizationService AuthorizationService
+@inject IContentDefinitionManager ContentDefinitionManager
+@inject IContentManager ContentManager
+@inject IDataLocalizer D
+@{
+    ContentItem contentItem = Model.ContentItem;
+    var contentTypeDefinition = await ContentDefinitionManager.GetTypeDefinitionAsync(contentItem.ContentType);
+    var typeDisplayName = contentTypeDefinition?.DisplayName ?? contentItem.ContentType.CamelFriendly();
+    string localizedTypeDisplayName = D[typeDisplayName, "Content Types"];
+
+    var returnUrl = Context.Request.Query["returnUrl"];
+    var canList = false;
+
+    if (User is not null)
+    {
+        var listableTypes = (await ContentDefinitionManager.ListTypeDefinitionsAsync()).Where(definition => definition.IsListable());
+        canList = await AuthorizationService.AuthorizeContentTypeDefinitionsAsync(User, CommonPermissions.ListContent, listableTypes, ContentManager);
+    }
+}
+
+<style asp-name="codemirror"></style>
+<script asp-name="codemirror" at="Foot"></script>
+<script asp-name="codemirror-addon-display-autorefresh" at="Foot"></script>
+<script asp-name="codemirror-mode-javascript" at="Foot"></script>
+
+<zone Name="Title">
+    <breadcrumb name="ContentsDisplay" title="@T["View As JSON {0}", localizedTypeDisplayName]">
+        <breadcrumb-item id="Contents" action="List" controller="Admin" area="OrchardCore.Contents" route-contentTypeId="" link-enabled="@canList">@T["Manage Content"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Download" asp-route-contentItemId="@contentItem.ContentItemId" method="post" enctype="multipart/form-data" class="no-multisubmit">
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="d-flex flex-row-reverse">
+                <div class="btn">
+                    <i class="fa-regular fa-copy" aria-hidden="true" id="json-copy-to-clipboard"></i>
+                </div>
+            </div>
+            <textarea asp-for="ContentItemJson" class="form-control"></textarea>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        @if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            <a class="btn btn-secondary cancel" role="button" href="@returnUrl">@T["Cancel"]</a>
+        }
+
+        <button class="btn btn-primary download" type="submit">@T["Download"]</button>
+    </div>
+</form>
+
+<script asp-src="~/OrchardCore.Contents/Scripts/download-editors/download-display.min.js" debug-src="~/OrchardCore.Contents/Scripts/download-editors/download-display.js" at="Foot" type="module"></script>

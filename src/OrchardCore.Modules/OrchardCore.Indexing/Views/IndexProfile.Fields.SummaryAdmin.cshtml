@@ -1,0 +1,7 @@
+@using OrchardCore.DisplayManagement.Views
+@using OrchardCore.Indexing.Models
+
+@model ShapeViewModel<IndexProfile>
+
+@* Plain link, like the title of a content item in the Manage Content list. *@
+<a asp-action="Edit" asp-route-id="@Model.Value.Id">@Model.Value.Name</a>

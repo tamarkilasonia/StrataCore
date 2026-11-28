@@ -1,0 +1,22 @@
+@using OrchardCore.Workflows.Models
+@model SetPropertyTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="PropertyName">
+    <label asp-for="PropertyName" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="PropertyName" class="form-control" autofocus="autofocus" />
+        <span asp-validation-for="PropertyName"></span>
+        <span class="hint">@T["The property to set. If the specified property doesn't exist yet, it will be added."]</span>
+    </div>
+</div>
+
+@{
+    var valueEditor = await Factory.CreateWorkflowExpressionEditorAsync(Html, m => m.Value, editor =>
+    {
+        editor.Label = T["Value"].Value;
+        editor.Hint = T["The value to store in the specified property."].Value;
+        editor.Required = true;
+        editor.Multiline = true;
+    });
+}
+@await DisplayAsync(valueEditor)

@@ -1,0 +1,9 @@
+@model ListNotificationsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="Notifications" title="@T["Notification Center"]" />
+</zone>
+
+<form asp-action="List" asp-controller="Admin" method="post" id="items-form" autocomplete="off">
+    @await DisplayAsync(Model)
+</form>

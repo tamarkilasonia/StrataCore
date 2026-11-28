@@ -1,0 +1,16 @@
+@using OrchardCore.Workflows.Models
+@model WhileLoopTaskViewModel
+
+@{
+    var conditionEditor = await Factory.CreateWorkflowExpressionEditorAsync(Html, m => m.Condition, editor =>
+    {
+        editor.Label = T["Condition"].Value;
+        editor.Hint = T["The loop goes on while this expression evaluates to true."].Value;
+        editor.Required = true;
+        editor.Multiline = false;
+        editor.Examples[WorkflowExpressionSyntaxes.Literal] = "true";
+        editor.Examples[WorkflowExpressionSyntaxes.JavaScript] = "input(\"Count\") > 0";
+        editor.Examples[WorkflowExpressionSyntaxes.Liquid] = "{{ Workflow.Properties.Count > 0 }}";
+    });
+}
+@await DisplayAsync(conditionEditor)

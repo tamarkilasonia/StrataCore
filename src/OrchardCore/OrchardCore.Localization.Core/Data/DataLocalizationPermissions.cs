@@ -1,0 +1,59 @@
+using OrchardCore.Security.Permissions;
+
+namespace OrchardCore.Localization.Data;
+
+public class DataLocalizationPermissions
+{
+    private static readonly Dictionary<string, Permission> s_culturePermissions = [];
+
+    /// <summary>
+    /// Permission to manage all dynamic translations.
+    /// </summary>
+    public static readonly Permission ManageTranslations =
+        new("ManageTranslations", LocalizationSource.Create<DataLocalizationPermissions>("Manage all dynamic translations"));
+
+    /// <summary>
+    /// Read-only permission to view translations and statistics.
+    /// Implied by <see cref="ManageTranslations"/>.
+    /// </summary>
+    public static readonly Permission ViewDynamicTranslations =
+        new("ViewDynamicTranslations", LocalizationSource.Create<DataLocalizationPermissions>("View dynamic translations and statistics"), [ManageTranslations]);
+
+    /// <summary>
+    /// Legacy permission for managing dynamic localizations.
+    /// Kept for backward compatibility; use <see cref="ManageTranslations"/> instead.
+    /// </summary>
+    public static readonly Permission ManageLocalization =
+        new("ManageLocalization", LocalizationSource.Create<DataLocalizationPermissions>("Manage dynamic localizations"), [ManageTranslations]);
+
+    // Declared after ManageTranslations so its ImpliedBy list captures the real instance
+    // rather than the default null a forward reference would read from a static field
+    // initializer that hasn't run yet.
+    private static readonly PermissionTemplate s_manageTranslationsForCulture =
+        new(
+            "ManageTranslations_{0}",
+            LocalizationSource.Create<DataLocalizationPermissions>("Manage {0} translations"),
+            "Data Localization",
+            ManageTranslations);
+
+    /// <summary>
+    /// Creates a dynamic permission for managing translations in a specific culture.
+    /// </summary>
+    /// <param name="cultureName">The culture name (e.g., "fr-FR").</param>
+    /// <param name="cultureDisplayName">The display name of the culture (e.g., "French (France)").</param>
+    /// <returns>A permission for managing translations in the specified culture.</returns>
+    public static Permission CreateCulturePermission(string cultureName, string cultureDisplayName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(cultureName);
+
+        if (s_culturePermissions.TryGetValue(cultureName, out var existingPermission))
+        {
+            return existingPermission;
+        }
+
+        var permission = s_manageTranslationsForCulture.CreateDynamicPermission(cultureName, cultureDisplayName);
+        s_culturePermissions[cultureName] = permission;
+
+        return permission;
+    }
+}

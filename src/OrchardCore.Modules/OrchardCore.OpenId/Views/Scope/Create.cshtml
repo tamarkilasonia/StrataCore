@@ -1,0 +1,20 @@
+@model CreateOpenIdScopeViewModel
+@using OrchardCore.OpenId
+@using OrchardCore.OpenId.ViewModels
+
+<zone Name="Title">
+    <breadcrumb name="OpenIdScopesCreate" title="@T["Create a new scope"]">
+        <breadcrumb-item id="OpenIdScopes" action="Index" controller="Scope" area="OrchardCore.OpenId" permission="@OpenIdPermissions.ManageScopes.Name">@T["Scopes"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div asp-validation-summary="ModelOnly"></div>
+<form asp-action="Create" method="post" class="no-multisubmit">
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+        <button class="btn btn-primary save" type="submit">@T["Save"]</button>
+    </div>
+</form>

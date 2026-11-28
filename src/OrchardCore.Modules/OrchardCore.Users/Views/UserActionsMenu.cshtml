@@ -1,0 +1,41 @@
+﻿@using Microsoft.AspNetCore.Identity
+
+@model SummaryAdminUserViewModel
+
+@inject UserManager<IUser> UserManager
+@inject IAuthorizationService AuthorizationService
+
+@{
+    var isCurrentUser = Model.User.UserName == User.Identity.Name;
+    var canEdit = await AuthorizationService.AuthorizeAsync(User, UsersPermissions.EditUsers, Model.User);
+    var isLockedOut = await UserManager.IsLockedOutAsync(Model.User);
+}
+
+@if (canEdit)
+{
+    <a asp-action="EditPassword" asp-route-id="@Model.User.UserId" class="dropdown-item">@T["Change password"]</a>
+    
+    if (Model.User.IsEnabled)
+    {
+        <a asp-action="Disable" asp-route-id="@Model.User.UserId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Disable user"]" data-message="@T["Are you sure you want to disable this user?"]">@T["Disable"]</a>
+    }
+    else
+    {
+        <a asp-action="Enable" asp-route-id="@Model.User.UserId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Enable user"]" data-message="@T["Are you sure you want to enable this user?"]">@T["Enable"]</a>
+    }
+    
+    if (isLockedOut)
+    {
+        <a asp-action="Unlock" asp-route-id="@Model.User.UserId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Unlock user"]" data-message="@T["Are you sure you want to unlock this user?"]">@T["Unlock"]</a>
+    }
+}
+
+@if (canEdit && !await UserManager.IsEmailConfirmedAsync(Model.User))
+{
+    <a asp-action="ConfirmEmail" asp-route-id="@Model.User.UserId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Confirm email"]" data-message="@T["Are you sure you want to confirm the email for this user?"]">@T["Confirm email"]</a>
+}
+
+@if (!isCurrentUser && await AuthorizationService.AuthorizeAsync(User, UsersPermissions.DeleteUsers, Model.User))
+{
+    <a asp-action="Delete" asp-route-id="@Model.User.UserId" class="dropdown-item text-danger" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>
+}

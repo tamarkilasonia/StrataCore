@@ -1,0 +1,65 @@
+@model OrchardCore.ContentFields.Settings.UserPickerFieldSettingsViewModel
+
+<script asp-name="vuejs" at="Foot"></script>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Required" type="checkbox" class="form-check-input">
+            <label class="form-check-label" asp-for="Required">@T["Required"]</label>
+            <span class="hint dashed">@T["Whether to ensure at least one element is selected."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Multiple" type="checkbox" class="form-check-input">
+            <label class="form-check-label" asp-for="Multiple">@T["Allow multiple"]</label>
+            <span class="hint dashed">@T["Whether to allow multiple elements to be selected."]</span>
+        </div>
+    </div>
+</div>
+
+<div id="userRolesVue" class="ocat-wrapper" data-display-all-users="@Model.DisplayAllUsers.ToString().ToLowerInvariant()">
+    <span id="@Html.IdFor(m => m.Roles)_Label" class="ocat-label">@T["Roles"]</span>
+    <div class="ocat-end" role="group" aria-labelledby="@Html.IdFor(m => m.Roles)_Label">
+        <span class="hint">@T["The roles that a user must belong to. Choose at least one."]</span>
+
+        <div class="form-check">
+            <input asp-for="DisplayAllUsers" type="checkbox" class="form-check-input" v-model="displayAllUsers">
+            <label class="form-check-label" asp-for="DisplayAllUsers">@T["Display All Users"]</label>
+            <span class="hint dashed">@T["Whether to allow picker to display users from all roles."]</span>
+        </div>
+
+        <div v-show="!displayAllUsers">
+            @for (var i = 0; i < Model.Roles.Length; i++)
+            {
+                <div class="form-check">
+                    <input asp-for="Roles[i].IsSelected" type="checkbox" class="form-check-input">
+                    <input type="hidden" asp-for="Roles[i].Role" />
+                    <label class="form-check-label cursor-pointer" asp-for="Roles[i].IsSelected">@Model.Roles[i].Role</label>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Placeholder" class="ocat-label">@T["Placeholder"]</label>
+    <div class="ocat-end">
+        <input asp-for="Placeholder" class="form-control" />
+        <span class="hint">@T["The placeholder text to display for this field on the editor."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Hint" class="ocat-label">@T["Hint"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Hint" rows="2" class="form-control"></textarea>
+        <span class="hint">@T["The hint text to display for this field on the editor."]</span>
+    </div>
+</div>
+
+<script asp-src="~/OrchardCore.ContentFields/Scripts/user-picker-field-settings/user-picker-field-settings.min.js" debug-src="~/OrchardCore.ContentFields/Scripts/user-picker-field-settings/user-picker-field-settings.js" depends-on="vuejs" at="Foot" type="module"></script>

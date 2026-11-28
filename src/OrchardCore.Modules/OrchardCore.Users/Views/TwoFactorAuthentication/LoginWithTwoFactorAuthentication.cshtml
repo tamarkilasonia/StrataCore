@@ -1,0 +1,117 @@
+@using OrchardCore.DisplayManagement.ModelBinding
+@using OrchardCore.Settings
+@using OrchardCore.Users.Models
+@using OrchardCore.Entities
+
+@model LoginWithTwoFactorAuthenticationViewModel
+
+@inject IDisplayManager<TwoFactorMethod> DisplayManager
+@inject IUpdateModelAccessor UpdateModelAccessor
+
+@{
+    ViewLayout = "Layout__TwoFactor";
+
+    // A passkey returns a credential instead of a code the user types.
+    var usePasskey = Model.CurrentProvider == UserConstants.PasskeyTwoFactorProvider;
+}
+
+<zone Name="Title"><h1>@RenderTitleSegments(T["Two-factor authentication"])</h1></zone>
+
+<div class="container">
+
+    <h3 class="text-center mb-3">@T["Your login is protected with a second authentication method."]</h3>
+
+    <div class="row">
+
+        @if (!ViewContext.ModelState.IsValid)
+        {
+            <div class="col-12">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.CurrentProvider))
+        {
+            var shape = await DisplayManager.BuildEditorAsync<TwoFactorMethod>(UpdateModelAccessor.ModelUpdater, false, Model.CurrentProvider);
+
+            @await DisplayAsync(shape)
+        }
+
+        <div class="offset-md-3 col-md-6">
+            <form method="post" asp-action="LoginWithTwoFactorAuthentication" asp-controller="TwoFactorAuthentication" asp-route-returnUrl="@Model.ReturnUrl"
+                  data-passkey-two-factor="@usePasskey"
+                  data-options-url="@(usePasskey ? Url.Action("TwoFactorRequestOptions", "Passkey", new { area = UserConstants.Features.Users }) : null)"
+                  data-error-message="@(usePasskey ? T["The passkey couldn't be used. Try again."] : null)">
+                <input asp-for="RememberMe" type="hidden" />
+                <input asp-for="CurrentProvider" type="hidden" />
+
+                @if (usePasskey)
+                {
+                    <input asp-for="VerificationCode" type="hidden" value="" />
+                }
+                else
+                {
+                    <div class="mb-3" asp-validation-class-for="VerificationCode">
+                        <label asp-for="VerificationCode" class="form-label">@T["Verification code"]</label>
+                        <input asp-for="VerificationCode" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="VerificationCode" class="text-danger"></span>
+                    </div>
+                }
+                @if (Model.AllowRememberDevice)
+                {
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="RememberDevice" class="form-check-input" />
+                            <label asp-for="RememberDevice" class="form-check-label">@T["Remember this device"]</label>
+                        </div>
+                    </div>
+                }
+                <div class="mb-3">
+                    @if (usePasskey)
+                    {
+                        <button type="submit" class="w-100 btn btn-lg btn-primary" data-passkey-button disabled>
+                            <i class="fa-solid fa-key" aria-hidden="true"></i> @T["Use a passkey"]
+                        </button>
+                        <div class="text-danger mt-2 d-none" role="alert" data-passkey-error></div>
+                    }
+                    else
+                    {
+                        <button type="submit" class="w-100 btn btn-lg btn-primary">@T["Log in"]</button>
+                    }
+                </div>
+
+            </form>
+
+            @if (usePasskey)
+            {
+                <style asp-name="font-awesome" at="Head" version="7"></style>
+                <script asp-src="~/OrchardCore.Users/Scripts/passkeys/passkeys.min.js" debug-src="~/OrchardCore.Users/Scripts/passkeys/passkeys.js" at="Foot" type="module"></script>
+            }
+
+            @if (Model.HasMultipleProviders)
+            {
+                var link = Url.ActionLink("LoginWithTwoFactorAuthentication", controller: null, new
+                {
+                    returnUrl = Model.ReturnUrl,
+                    next = true,
+                    provider = Model.CurrentProvider,
+                    rememberMe = Model.RememberMe,
+                });
+
+                <p class="text-center">@T["Having trouble? <a href=\"{0}\">Sign in another way</a>.", link]</p>
+            }
+
+            <p class="text-center">
+                @{
+                    var url = Url.ActionLink("LoginWithRecoveryCode", controller: null, new
+                    {
+                        returnUrl = Model.ReturnUrl,
+                    });
+                }
+
+                @T["Don't have access to your authenticator device? You can <a href=\"{0}\">log in with a recovery code</a>.", url]
+            </p>
+
+        </div>
+    </div>
+</div>

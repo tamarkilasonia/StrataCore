@@ -1,0 +1,58 @@
+// Tabs are an underlined strip; the pane below them is a surface, with the inner padding of every surface.
+.nav-tabs {
+    gap: 0.25rem;
+    margin: 0;
+    border-bottom: var(--bs-border-width) solid var(--ta-border);
+
+    .nav-item {
+        margin-bottom: 0;
+    }
+
+    .nav-link {
+        margin-bottom: calc(-1 * var(--bs-border-width));
+        padding: 0.625rem 1rem;
+        border: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        background-color: transparent;
+        color: var(--ta-muted);
+        font-weight: var(--ta-font-weight-strong);
+        transition: color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+
+        &:hover {
+            border-bottom-color: rgba(var(--ta-primary-rgb), 0.35);
+            background-color: transparent;
+            color: var(--ta-heading);
+        }
+
+        &.active,
+        &.active:hover {
+            border: none;
+            border-bottom: 2px solid var(--ta-primary);
+            background-color: transparent;
+            color: var(--ta-link);
+            cursor: initial;
+        }
+    }
+}
+
+[data-bs-theme="dark"] .nav-tabs .nav-link.active {
+    border-bottom-color: var(--ta-sky);
+    color: var(--ta-sky);
+}
+
+.tab-content > .tab-pane {
+    margin-top: 1rem;
+    margin-bottom: var(--ta-stack-gap);
+    padding: var(--ta-surface-padding-y) var(--ta-surface-padding-x);
+    border: var(--bs-border-width) solid var(--ta-border);
+    border-radius: var(--ta-radius);
+    background-color: var(--ta-surface);
+    box-shadow: var(--ta-shadow-sm);
+}
+
+// Pills are rounded rectangles, like the buttons.
+.nav-pills .nav-link {
+    border-radius: var(--bs-border-radius);
+    font-weight: var(--ta-font-weight-strong);
+}

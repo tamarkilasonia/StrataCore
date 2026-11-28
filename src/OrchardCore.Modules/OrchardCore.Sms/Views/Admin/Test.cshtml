@@ -1,0 +1,22 @@
+@using OrchardCore.Sms.ViewModels
+
+@model SmsTestViewModel
+
+@if (Model.Providers == null || Model.Providers.Count == 0)
+{
+    <div class="alert alert-danger" role="alert">
+        @T["No SMS providers are available. Enable at least one SMS provider feature."]
+    </div>
+
+    return;
+}
+
+<form method="post">
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Send"]</button>
+    </div>
+
+</form>

@@ -1,0 +1,10 @@
+{
+  "name": "@orchardcore/workflows",
+  "version": "1.0.0",
+  "scripts": {
+    "check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "jsplumb": "2.15.6"
+  }
+}

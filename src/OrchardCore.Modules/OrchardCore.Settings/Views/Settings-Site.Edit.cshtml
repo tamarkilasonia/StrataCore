@@ -1,0 +1,28 @@
+@model SiteSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="SiteName">
+    <label asp-for="SiteName" class="ocat-label">@T["Site name"]</label>
+    <div class="ocat-end">
+        <input asp-for="SiteName" class="form-control" />
+        <span asp-validation-for="SiteName"></span>
+        <span class="hint">@T["The site name."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PageTitleFormat">
+    <label asp-for="PageTitleFormat" class="ocat-label">@T["Page title format"]</label>
+    <div class="ocat-end">
+        <input asp-for="PageTitleFormat" class="form-control" />
+        <span asp-validation-for="PageTitleFormat"></span>
+        <span class="hint">@T["The default format of page titles."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="BaseUrl">
+    <label asp-for="BaseUrl" class="ocat-label">@T["Base url"]</label>
+    <div class="ocat-end">
+        <input asp-for="BaseUrl" class="form-control" type="url" />
+        <span asp-validation-for="BaseUrl"></span>
+        <span class="hint">@T["Enter the fully qualified base URL of the web site."]</span>
+    </div>
+</div>

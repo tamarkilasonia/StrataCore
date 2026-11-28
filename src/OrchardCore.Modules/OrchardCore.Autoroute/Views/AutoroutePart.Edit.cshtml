@@ -1,0 +1,121 @@
+@using OrchardCore.Autoroute.ViewModels
+@using OrchardCore.ContentManagement
+@using OrchardCore.ContentManagement.Routing
+@model AutoroutePartViewModel
+@inject IAuthorizationService AuthorizationService
+@inject OrchardCore.Settings.ISiteService SiteService
+@inject OrchardCore.ContentManagement.IContentManager ContentManager
+@{
+    ContentItem contentItem = Model.ContentItem;
+    var hasPublished = await ContentManager.HasPublishedVersionAsync(contentItem);
+    var site = await SiteService.GetSiteSettingsAsync();
+    var containedContentItemsAspect = await ContentManager.PopulateAspectAsync<ContainedContentItemsAspect>(contentItem);
+}
+
+@if (Model.Settings.AllowDisabled)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="Disabled" checked="@Model.Disabled" data-autoroute-disabled-toggle />
+                <label class="form-check-label" asp-for="Disabled">@T["Disabled"]</label>
+                <span class="hint dashed">@T["Check to disable autoroute for this content item."]</span>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="autoroute-disabled" data-autoroute-disabled-for="@Html.IdFor(m => m.Disabled)" style="@(Model.Disabled ? "display: none" : string.Empty)">
+    <div class="ocat-wrapper" asp-validation-class-for="Path">
+        <label asp-for="Path" class="ocat-label">@T["Permalink"]</label>
+        <div class="ocat-end">
+            <div class="input-group has-validation">
+                @if (!string.IsNullOrWhiteSpace(site.BaseUrl))
+                {
+                    <div class="input-group-text">@site.BaseUrl</div>
+                }
+                <input asp-for="Path" class="form-control" disabled="@(!Model.Settings.AllowCustomPath)" />
+                @if (hasPublished)
+                {
+                    <div class="input-group-text"><a display-for="@contentItem" class="text-info" target="_blank" title="@T["View the published page"]" aria-label="@T["View the published page"]"><i class="fa-solid fa-external-link" aria-hidden="true"></i></a></div>
+                }
+            </div>
+            <span asp-validation-for="Path"></span>
+            @if (!string.IsNullOrWhiteSpace(Model.Settings.Pattern) && Model.Settings.AllowCustomPath)
+            {
+                <span class="hint">@T["The url of the content item. Leave empty to auto-generate it."]</span>
+            }
+            else
+            {
+                <span class="hint">@T["The url of the content item. It will be automatically generated."]</span>
+            }
+        </div>
+    </div>
+    @{
+        var authorized = await AuthorizationService.AuthorizeAsync(User, AutoroutePermissions.SetHomepage);
+        var showHomepageOption = Model.Settings.ShowHomepageOption && authorized;
+
+        if (Model.IsHomepage)
+        {
+            <div class="ocat-end-offset">
+                <div class="alert alert-info">@T["This content item is the current homepage"]</div>
+            </div>
+        }
+        else
+        {
+            if (showHomepageOption)
+            {
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" asp-for="SetHomepage" checked="@Model.SetHomepage" />
+                            <label class="form-check-label" asp-for="SetHomepage">@T["Set as homepage"]</label>
+                            <span class="hint dashed">@T["Check to set this content item as the homepage once published."]</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    }
+
+    @if (Model.Settings.AllowUpdatePath)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" asp-for="UpdatePath" checked="@Model.UpdatePath" />
+                    <label class="form-check-label" asp-for="UpdatePath">@T["Refresh the path"]</label>
+                    <span class="hint dashed">@T["Check to refresh the path. Warning: the previous URL won't be accessible anymore."]</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (containedContentItemsAspect.Accessors.Any() && Model.Settings.AllowRouteContainedItems)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" asp-for="RouteContainedItems" checked="@Model.RouteContainedItems" />
+                    <label class="form-check-label" asp-for="RouteContainedItems">@T["Route contained items"]</label>
+                    <span class="hint dashed">@T["Check to enabling the routing of child content items."]</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.Settings.ManageContainedItemRoutes && Model.Settings.AllowAbsolutePath)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" asp-for="Absolute" checked="@Model.Absolute" />
+                    <label class="form-check-label" asp-for="Absolute">@T["Absolute"]</label>
+                    <span class="hint dashed">@T["Check to specify that a child content item will be routed to an absolute path."]</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<script asp-src="~/OrchardCore.Autoroute/Scripts/autoroute-editors/autoroute-part.min.js" debug-src="~/OrchardCore.Autoroute/Scripts/autoroute-editors/autoroute-part.js" at="Foot" type="module"></script>

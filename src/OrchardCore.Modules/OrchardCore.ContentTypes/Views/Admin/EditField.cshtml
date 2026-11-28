@@ -1,0 +1,77 @@
+@using OrchardCore.ContentManagement.Metadata.Settings
+@using OrchardCore.ContentManagement.Metadata.Models
+@using OrchardCore.Localization.Data
+
+@model EditFieldViewModel
+
+@inject OrchardCore.ContentManagement.Metadata.IContentDefinitionManager ContentDefinitionManager
+@inject IDataLocalizer D
+
+@{
+    var returnUrl = ViewData["returnUrl"]?.ToString();
+    var fieldContext = $"Content Fields{Constants.ContextSeparator}{Model.PartFieldDefinition.PartDefinition.Name}";
+    string localizedFieldName = D[Model.DisplayName, fieldContext];
+    string localizedPartName = D[Model.PartFieldDefinition.PartDefinition.DisplayName(), "Content Types"];
+
+    // A part named after a content type holds that type's own fields, which are edited from the type editor, so the
+    // trail leads back through the type rather than through the list of parts.
+    var typeDefinition = await ContentDefinitionManager.GetTypeDefinitionAsync(Model.PartFieldDefinition.PartDefinition.Name);
+
+    // The settings of the field are only rendered when the field has settings.
+    bool hasContent = Model.Shape.Content != null;
+}
+
+<zone Name="Title">
+    <breadcrumb name="ContentPartsEditField" title="@T["\"{0}\" settings", localizedFieldName]">
+        @if (typeDefinition is not null)
+        {
+            <breadcrumb-item id="ContentTypes" action="List" controller="Admin" area="OrchardCore.ContentTypes" permission="@ContentTypesPermissions.ViewContentTypes.Name">@T["Content Types"]</breadcrumb-item>
+            <breadcrumb-item id="ContentType" action="Edit" controller="Admin" area="OrchardCore.ContentTypes" route-id="@typeDefinition.Name" permission="@ContentTypesPermissions.EditContentTypes.Name">@T["Edit Content Type - {0}", D[typeDefinition.DisplayName, "Content Types"]]</breadcrumb-item>
+        }
+        else
+        {
+            <breadcrumb-item id="ContentParts" action="ListParts" controller="Admin" area="OrchardCore.ContentTypes" permission="@ContentTypesPermissions.ViewContentTypes.Name">@T["Content Parts"]</breadcrumb-item>
+            <breadcrumb-item id="ContentPart" action="EditPart" controller="Admin" area="OrchardCore.ContentTypes" route-id="@Model.PartFieldDefinition.PartDefinition.Name" permission="@ContentTypesPermissions.EditContentTypes.Name">@T["Edit Content Part - {0}", localizedPartName]</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+<form asp-action="EditField" asp-route-returnUrl="@ViewData["returnUrl"]">
+    @Html.ValidationSummary()
+
+    @if (Model.Shape.Shortcuts != null)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                @await DisplayAsync(Model.Shape.Shortcuts)
+            </div>
+        </div>
+    }
+
+    @* The common settings of the field, in the "General" card of the header zone. The settings of the other modules are cards of the zones rendered below. *@
+    @await DisplayAsync(Model.Shape.Header)
+
+    @if (hasContent)
+    {
+        @* The settings of the selected editor follow its selection, before the settings of the field. *@
+        <div id="field-editor-container" style="display: none">
+            @await DisplayAsync(Model.Shape.Editor)
+        </div>
+
+        @await DisplayAsync(Model.Shape.Content)
+
+        <div id="field-display-container" style="display: none">
+            @await DisplayAsync(Model.Shape.DisplayMode)
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (Url.IsLocalUrl(returnUrl))
+        {
+            <a class="btn btn-secondary cancel" role="button" href="@returnUrl">@T["Cancel"]</a>
+        }
+        <button class="btn btn-primary save" type="submit" name="submit.Save" value="Save">@T["Save"]</button>
+    </div>
+</form>
+
+<script asp-src="~/OrchardCore.ContentTypes/Scripts/content-type-editors/edit-field-selector.min.js" debug-src="~/OrchardCore.ContentTypes/Scripts/content-type-editors/edit-field-selector.js" at="Foot" type="module"></script>

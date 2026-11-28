@@ -1,0 +1,38 @@
+@model OrchardCore.ContentFields.ViewModels.EditContentPickerFieldViewModel
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using OrchardCore.ContentFields
+@using OrchardCore.Mvc.Utilities
+@using OrchardCore.Localization.Data
+@inject IDataLocalizer D
+@{
+    var settings = Model.PartFieldDefinition.GetSettings<ContentPickerFieldSettings>();
+    var selectedItems = JConvert.SerializeObject(Model.SelectedItems, JOptions.CamelCase);
+    var partName = Model.PartFieldDefinition.PartDefinition.Name;
+    var fieldName = Model.PartFieldDefinition.Name;
+    var editUrl = Url.RouteUrl(new { area = "OrchardCore.Contents", controller = "Admin", action = "Edit", contentItemId = "contentItemId", returnUrl = FullRequestPath });
+    var searchUrl = Url.RouteUrl(new { area = "OrchardCore.ContentFields", controller = "ContentPickerAdmin", action = "SearchContentItems", part = partName, field = fieldName });
+    var multiple = settings.Multiple.ToString().ToLowerInvariant();
+    var placeholder = string.IsNullOrEmpty(settings.Placeholder) ? T["Type to search"].Value : settings.Placeholder;
+    string localizedFieldName = D[Model.PartFieldDefinition.DisplayName(), DataLocalizationContext.ContentField(Model.PartFieldDefinition.PartDefinition.Name)];
+}
+
+<style asp-name="bootstrap-select" at="Head"></style>
+<script asp-name="bootstrap-select" at="Foot"></script>
+<script asp-name="Sortable" at="Foot"></script>
+
+<div class="@($"ocat-wrapper field-wrapper field-wrapper-{Model.PartFieldDefinition.PartDefinition.Name.HtmlClassify()}-{Model.PartFieldDefinition.Name.HtmlClassify()}" + (Model.PartFieldDefinition.IsNamedPart() ? $" field-wrapper-{Model.PartFieldDefinition.ContentTypePartDefinition.Name.HtmlClassify()}-{Model.PartFieldDefinition.Name.HtmlClassify()}" : string.Empty))" id="@Html.IdFor(x => x.ContentItemIds)_FieldWrapper">
+    <label for="@Html.IdFor(x => x.ContentItemIds)_Search" class="ocat-label @(settings.Required ? "ocat-label-required" : "")">@localizedFieldName</label>
+    <div class="ocat-end">
+        <div class="remote-picker" data-remote-picker data-search-url="@searchUrl" data-multiple="@multiple" data-selected-items="@selectedItems" data-values-input="@Html.IdFor(x => x.ContentItemIds)" data-status-field="hasPublished" data-status-text="@T["Not published"]" data-edit-url="@editUrl" data-remove-text="@T["Remove"]">
+            <input type="hidden" asp-for="ContentItemIds" />
+            <select id="@Html.IdFor(x => x.ContentItemIds)_Search" data-remote-picker-search placeholder="@placeholder" data-live-search-placeholder="@T["Search"]" data-none-results-text="@T["No results match {0}", "{0}"]"></select>
+        </div>
+        @if (!string.IsNullOrEmpty(settings.Hint))
+        {
+            <span class="hint">@settings.Hint</span>
+        }
+        <span asp-validation-for="ContentItemIds"></span>
+    </div>
+</div>
+<script asp-src="~/OrchardCore.ContentFields/Scripts/picker-fields/picker-fields.min.js" debug-src="~/OrchardCore.ContentFields/Scripts/picker-fields/picker-fields.js" at="Foot" depends-on="bootstrap-select, Sortable" type="module"></script>

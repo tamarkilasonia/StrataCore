@@ -1,0 +1,16 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@using OrchardCore.Users.Models
+
+@model SummaryAdminUserViewModel
+
+@inject UserManager<IUser> UserManager
+@inject IAuthorizationService AuthorizationService
+@inject IOptions<RegistrationOptions> RegistrationOptions
+
+@if (!Model.User.EmailConfirmed &&
+RegistrationOptions.Value.UsersMustValidateEmail &&
+await AuthorizationService.AuthorizeAsync(User, UsersPermissions.EditUsers, Model.User))
+{
+    <a asp-action="SendVerificationEmail" asp-controller="EmailConfirmation" asp-route-id="@Model.User.UserId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Send verification email"]</a>
+}

@@ -1,0 +1,62 @@
+@model EditSourceViewModel
+@using OrchardCore.Sitemaps.Services
+@inject ISitemapManager SitemapManager
+
+<zone Name="Title">
+    <breadcrumb name="SitemapsSourceEdit" title="@T["Edit Sitemap Source"]">
+        <breadcrumb-item id="Sitemaps" action="List" controller="Admin" area="OrchardCore.Sitemaps" permission="@SitemapsPermissions.ManageSitemaps.Name">@T["Sitemaps"]</breadcrumb-item>
+        @if (!string.IsNullOrEmpty(Model.SitemapId))
+        {
+            var sitemap = await SitemapManager.GetSitemapAsync(Model.SitemapId);
+            <breadcrumb-item id="Sitemap" action="Display" controller="Admin" area="OrchardCore.Sitemaps" route-sitemapId="@Model.SitemapId" permission="@SitemapsPermissions.ManageSitemaps.Name">@(sitemap?.Name ?? (object)T["Sitemap"])</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+@if (string.IsNullOrEmpty(Site.BaseUrl))
+{
+    <p class="alert alert-warning">@T["The site settings 'Base url' property is empty, but is required to generate sitemaps."]</p>
+}
+
+@{
+    // The shapes of the editor placed in no card, such as the editor of a source whose driver doesn't declare a card,
+    // are grouped in the "General" card.
+    if (Model.Editor.Content is IEnumerable<object> editorShapes)
+    {
+        var generalCard = new OrchardCore.DisplayManagement.Descriptors.GroupingMetadata(T["General"].Value, "10");
+
+        foreach (var shape in editorShapes.OfType<OrchardCore.DisplayManagement.IShape>())
+        {
+            if (!shape.Metadata.CardGrouping.HasValue)
+            {
+                shape.Metadata.CardGrouping = generalCard;
+            }
+        }
+    }
+}
+
+<div asp-validation-summary="ModelOnly"></div>
+<form asp-action="Edit" method="post" class="no-multisubmit">
+    @await DisplayAsync(Model.Editor.Content)
+
+    <input type="hidden" asp-for="SitemapId" />
+    <input type="hidden" asp-for="SitemapSourceId" />
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary cancel"
+           role="button"
+           asp-route-action="Display"
+           asp-route-controller="Admin"
+           asp-route-sitemapId="@Model.SitemapId">@T["Cancel"]</a>
+
+        <a class="btn btn-danger delete action-bar-secondary"
+           role="button"
+           asp-action="Delete"
+           asp-controller="Source"
+           asp-route-sitemapId="@Model.SitemapId"
+           asp-route-sourceId="@Model.SitemapSourceId"
+           data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>
+
+        <button class="btn btn-primary save" type="submit">@T["Save"]</button>
+    </div>
+</form>

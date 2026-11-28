@@ -1,0 +1,23 @@
+@model CreateSitemapViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SitemapsCreate" title="@T["Create Sitemap"]">
+        <breadcrumb-item id="Sitemaps" action="List" controller="Admin" area="OrchardCore.Sitemaps" permission="@SitemapsPermissions.ManageSitemaps.Name">@T["Sitemaps"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (string.IsNullOrEmpty(Site.BaseUrl))
+{
+    <p class="alert alert-warning">@T["The site settings 'Base url' property is empty, but is required to generate sitemaps."]</p>
+}
+
+<div asp-validation-summary="ModelOnly"></div>
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="List">@T["Cancel"]</a>
+        <button class="btn btn-primary create" type="submit">@T["Create"]</button>
+    </div>
+
+</form>

@@ -1,0 +1,61 @@
+@model OrchardCore.Autoroute.ViewModels.AutoroutePartSettingsViewModel
+
+<style asp-name="codemirror"></style>
+<script asp-name="codemirror" at="Foot"></script>
+<script asp-name="codemirror-mode-javascript" at="Foot"></script>
+<script asp-name="codemirror-addon-display-autorefresh" at="Foot"></script>
+<script asp-name="codemirror-addon-mode-simple" at="Foot"></script>
+<script asp-name="codemirror-addon-mode-multiplex" at="Foot"></script>
+<script asp-name="codemirror-mode-xml" at="Foot"></script>
+
+<script asp-src="~/OrchardCore.Liquid/codemirror/liquid.js" at="Foot"></script>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="Pattern" class="ocat-label">@T["Pattern"]</label>
+    <div class="ocat-limited">
+        <textarea asp-for="Pattern" rows="5" class="form-control"></textarea>
+        <span class="hint">@T["The pattern used to render the custom url of this content type. With Liquid support."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AllowCustomPath" checked="@Model.AllowCustomPath">
+            <label class="form-check-label" asp-for="AllowCustomPath">@T["Allow custom path"]</label>
+            <span class="hint dashed">@T["Check to allow users to set a custom path, otherwise it will be automatically generated."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AllowUpdatePath" checked="@Model.AllowUpdatePath">
+            <label class="form-check-label" asp-for="AllowUpdatePath">@T["Allow path updates"]</label>
+            <span class="hint dashed">@T["Check to allow users to refresh the path once a content item is already published."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="ShowHomepageOption" checked="@Model.ShowHomepageOption">
+            <label class="form-check-label" asp-for="ShowHomepageOption">@T["Show homepage options"]</label>
+            <span class="hint dashed">@T["Check to allow the content items of this content type to be set as the homepage. It will only be visible to users with the appropriate permission."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AllowDisabled" checked="@Model.AllowDisabled">
+            <label class="form-check-label" asp-for="AllowDisabled">@T["Allow disabled"]</label>
+            <span class="hint dashed">@T["Check to allow the content items of this content type to disable autoroute."]</span>
+        </div>
+    </div>
+</div>
+
+<script asp-src="~/OrchardCore.Autoroute/Scripts/autoroute-editors/autoroute-part-settings.min.js" debug-src="~/OrchardCore.Autoroute/Scripts/autoroute-editors/autoroute-part-settings.js" at="Foot" type="module"></script>

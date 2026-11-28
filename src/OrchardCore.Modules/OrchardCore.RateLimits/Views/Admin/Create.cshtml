@@ -1,0 +1,26 @@
+@model OrchardCore.RateLimits.ViewModels.RateLimitPolicyEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="RateLimitsCreate" title="@T["New Rate Limit Policy"]">
+        <breadcrumb-item id="RateLimits" action="Index" controller="Admin" area="OrchardCore.RateLimits" permission="@RateLimitsPermissions.ManageRateLimits.Name">@T["Rate Limit Policies"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-info mb-0" role="alert">
+                @T["New policies are created as disabled drafts. Add limiters, save your changes, then enable the policy from the policies list when it is ready to publish."]
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <a asp-action="Index" class="btn btn-secondary">@T["Cancel"]</a>
+        <button class="btn btn-primary" type="submit">@T["Save and Continue"]</button>
+    </div>
+</form>

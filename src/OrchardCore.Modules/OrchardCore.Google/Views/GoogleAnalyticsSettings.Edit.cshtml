@@ -1,0 +1,19 @@
+@using OrchardCore.Google.Analytics.ViewModels
+@model GoogleAnalyticsSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="alert alert-secondary">
+            <a class="seedoc" href="@(OrchardCore.Admin.Constants.DocsUrl)reference/modules/Google/#google-analytics" target="_blank">@T["See documentation"]</a>
+        </p>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="TrackingID">
+    <label asp-for="TrackingID" class="ocat-label ocat-label-required">@T["Tracking ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="TrackingID" class="form-control" autocomplete="off" />
+        <span asp-validation-for="TrackingID"></span>
+        <span class="hint">@T["The tracking ID defined in your Google Analytics account."]</span>
+    </div>
+</div>

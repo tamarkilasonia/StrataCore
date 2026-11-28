@@ -1,0 +1,78 @@
+@using OrchardCore.Admin.Models
+@using OrchardCore.Admin
+@model QueriesIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="Queries" title="@T["Queries"]" />
+</zone>
+
+@* the form is necessary to generate an antiforgery token for the delete and toggle actions *@
+<form asp-action="Index" method="post" class="no-multisubmit bulk-select-list" data-selected-text="@T["selected"]">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.BulkAction" type="hidden" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" value="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-secondary create" role="button" data-bs-toggle="modal" data-bs-target="#modalAddQuery">@T["Add Query"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* The queries, the toolbar and the pager are rendered by the AdminList shape using the configured layout (List, Grid, ...). *@
+    <admin-list name="Queries" context="Model.List"
+                bulk-actions="Model.Options.ContentsBulkAction"
+                empty-message="@T["<strong>Nothing here!</strong> There are no queries for the moment."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Source" position="30" title="@T["Source"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<!-- Modal -->
+<div class="modal fade" id="modalAddQuery" tabindex="-1" role="dialog" aria-labelledby="available-query-types-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="available-query-types-title">@T["Available Query Types"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @if (!Model.QuerySourceNames.Any())
+                {
+                    <p class="p-3 mb-2 bg-warning text-white">@T["You need to enable a feature which provides a query source."] <a asp-action="Features" asp-controller="Admin" asp-area="OrchardCore.Features">@T["Go to Features"]</a></p>
+                }
+                else
+                {
+                    <div class="row row-cols-1 row-cols-md-3 g-2">
+                        @foreach (var source in Model.QuerySourceNames)
+                        {
+                            OrchardCore.DisplayManagement.IShape shape = await New.Query_Link(Name: source);
+                            shape.Metadata.Alternates.Add("Query_Link__" + source);
+
+                            @await DisplayAsync(shape)
+                        }
+                    </div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script asp-src="~/OrchardCore.Queries/Scripts/queries-index/queries-index.min.js" debug-src="~/OrchardCore.Queries/Scripts/queries-index/queries-index.js" at="Foot" type="module"></script>

@@ -1,0 +1,209 @@
+# OrchardCore.DisplayManagement
+
+## Shapes
+
+### What is a shape?
+
+Please review the following videos to enhance your understanding of shapes:
+
+- [Understanding Shapes](https://youtu.be/gKLjtCIs4GU)
+- [Demystifying Shapes](https://www.youtube.com/watch?v=yaZhKuD2qoI)
+
+These videos will provide valuable insights and a clear explanation of various shapes and their properties.
+
+### Rendering a shape
+
+You can use the `<shape>` tag helper to render any shape, even pass properties.
+
+=== "Razor"
+
+    ``` html
+    @{
+        var intValue = 1;
+        var stringValue = "a";
+    }
+
+    @await DisplayAsync(await New.MyShape(Foo: 1, Bar: "a"))
+
+    <shape type="MyShape" foo="1" bar="a" />
+
+    <shape type="MyShape" prop-foo="1" bar="a" />
+
+    <shape type="MyShape" prop-foo="@intValue" prop-bar="@stringValue" />
+    ```
+
+=== "Liquid"
+
+    ``` liquid
+    {% assign customShape = "MyShape" | shape_new %}
+    {% shape_add_properties customShape my_string: "String Test 3", my_int: 1 %}
+    {{ customShape | shape_render }}
+
+    {% "MyShape" | shape_new | shape_properties: my_int: 3, my_string: "String Test 3" | shape_render %}
+    ```
+
+For rendering content items, you could also use the following tag helper.
+Note: you need to add `@addTagHelper *, OrchardCore.Contents.TagHelpers` to your `_ViewImports.cshtml` file to load this tag helper. Ensure your project file also has a reference to OrchardCore.Contents.TagHelpers.
+
+=== "Razor"
+
+    ``` html
+    <contentitem alias="alias:main-menu" display-type="Detail" />
+    ```
+
+=== "Liquid"
+
+    ``` liquid
+    {% contentitem alias: "alias:main-menu", display_type: "Detail" %}
+    ```
+
+#### Manipulating shape metadata
+
+It's possible to manipulate a shape's metadata by using the `metadata` tag helper as a child of the shape's tag helper. The metadata tag helper allows you to:
+
+- Change the display type
+- Add, remove, or clear alternates
+- Add, remove, or clear wrappers
+
+Metadata tag helper example:
+
+```xml
+<menu alias="alias:main-menu">
+    <metadata display-type="summary">
+        <clear-alternates />
+        <add-alternate name="Menu_Alternate1" />
+        <add-alternate name="Menu_Alternate2" />
+        <remove-alternate name="Menu_Alternate1" />
+        <clear-wrappers />
+        <add-wrapper name="Menu_Wrapper1" />
+        <add-wrapper name="Menu_Wrapper2" />
+        <remove-wrapper name="Menu_Wrapper2" />
+    </metadata>
+</menu>
+```
+
+#### Adding properties with additional tag helpers
+
+Properties can be passed to a shape by adding attributes to the shape tag helper, as mentioned above. But you can also use the `<add-property>` tag helper inside `<shape>`. This even lets you pass Razor code as properties with the `IHtmlContent` value, if you omit the `value` attribute. Something that can't be easily done otherwise.
+
+```xml
+<shape type="MyShape">
+    <add-property name="foo" value="1" />
+    <add-property name="bar" value="a" />
+    <add-property name="content">
+        <h2>Some complicated HTML</h2>
+        <div>
+            You can even include shapes:
+            <shape type="AnotherShape" prop-count="10" />
+        </div>
+    </add-property>
+</shape>
+```
+
+This is the same as `<shape type="MyShape" prop-foo="1" prop-bar="a" prop-content="@someHtmlContentVariable" />` where you'd have to construct `someHtmlContentVariable` separately. Of course, you can mix and match the different formats, for example, to only use `<add-property>` when you want to pass HTML content as property.
+
+### Shape debug information
+
+You can instruct Orchard Core to write HTML comments around rendered shapes. This makes it easier to determine which Razor or Liquid template produced a specific fragment in the final page output.
+
+Enable it per site from **Settings → Debugging** by checking **Write shape debug information**. The setting is disabled by default.
+
+When enabled, rendered shapes are wrapped with comments similar to the following:
+
+```html
+<!--shape-start type:Menu bindings:Menu__Main => Themes/Contoso/Views/Menu-Main.cshtml (razor) -->
+...
+<!--shape-end type:Menu-->
+```
+
+The start comment contains the shape type and the binding that was used. Razor bindings report the `.cshtml` path, while Liquid bindings report a virtual `.liquid` source.
+
+### Shape rendering telemetry
+
+The rendering of shapes emits traces and metrics, to find which shapes take time on a page. They are emitted with the standard .NET APIs, so they can be collected by OpenTelemetry, `dotnet-counters`, `dotnet-trace`, or any other listener. When nothing listens, rendering a shape only checks whether something listens.
+
+| Source | Name | Description |
+| --- | --- | --- |
+| `ActivitySource` | `OrchardCore.DisplayManagement` | An activity named `Render shape` for each rendered shape, displayed as `Render shape {type}`, with the `orchardcore.shape.type` and `orchardcore.shape.binding` (the template or the code that rendered it) tags. Activities of nested shapes are children of the activity of their parent shape. |
+| `Meter` | `OrchardCore.DisplayManagement` | The `orchardcore.display.shapes_rendered` counter of the rendered shapes, and the `orchardcore.display.shape.duration` histogram of the rendering durations in seconds, including their child shapes, tagged with `orchardcore.shape.type`. |
+
+As a page can render hundreds of shapes, these sources are not collected unless they are added explicitly. The shapes slower than a threshold are traced by default, see [OpenTelemetry](../OpenTelemetry/README.md#investigating-performance). For instance, with OpenTelemetry:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(DisplayManagementDiagnostics.ActivitySourceName))
+    .WithMetrics(metrics => metrics.AddMeter(DisplayManagementDiagnostics.MeterName));
+```
+
+Or to watch the number of rendered shapes and the slowest shape types of a running application:
+
+```bash
+dotnet-counters monitor --name OrchardCore.Cms.Web --counters OrchardCore.DisplayManagement
+```
+
+### Date Time shapes
+
+#### `DateTime`
+
+Renders a `Date` and `Time` value using the TimeZone of the request.
+
+| Parameter | Type        | Description                                                                                                                                                                                                   |
+|-----------|-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Utc`     | `DateTime?` | The date and time to render. If not specified, the current time will be used.                                                                                                                                 |
+| `Format`  | `string`    | The .NET format string. If not specified the long format `dddd, MMMM d, yyyy h:mm:ss tt` will be used. The accepted format can be found at <https://msdn.microsoft.com/en-us/library/8kb3ddd4(v=vs.110).aspx> |
+
+Tag helper example:
+
+```html
+<datetime utc="@contentItem.CreatedUtc" />
+```
+
+#### `TimeSpan`
+
+Renders a relative textual representation of a `Date` and `Time` interval.
+
+| Parameter | Type        | Description                                                                 |
+|-----------|-------------|-----------------------------------------------------------------------------|
+| `Utc`     | `DateTime?` | The initial date and time. If not specified, the current time will be used. |
+| `Origin`  | `DateTime?` | The current date and time. If not specified, the current time will be used. |
+
+Tag helper example:
+
+```html
+<timespan utc="@contentItem.CreatedUtc" />
+```
+
+Result:
+
+```text
+3 days ago
+```
+
+#### `Duration`
+
+Renders a duration value using the given TimeSpan.
+
+| Parameter  | Type        | Description              |
+|------------|-------------|--------------------------|
+| `timeSpan` | `TimeSpan?` | The time span to render. |
+
+Tag helper example:
+
+```html
+<duration timeSpan="@TimeSpan.FromSeconds(5)" />
+```
+
+### Related Articles
+- [Placement](../Placement/README.md)
+
+## Videos
+
+This video shows how Orchard Core builds a page from shapes.
+
+<!-- video:display-shapes -->
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/sslz8AD1bu8" title="Shapes: How Orchard Core Renders a Page" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+This video customizes the display of one content type or one content item with shape alternates.
+
+<!-- video:display-alternates -->
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/NNNv1RErv2k" title="Shape Alternates: Customize the Display of One Type or One Item" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>

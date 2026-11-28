@@ -1,0 +1,37 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@using OrchardCore.Lists.ViewModels
+@using OrchardCore.Localization
+
+@model OrchardCore.Lists.ViewModels.ListPartViewModel
+
+@{
+    var dropdownClassList = CultureInfo.CurrentUICulture.IsRightToLeft() 
+       ? "dropdown-menu dropdown-menu-start" 
+       : "dropdown-menu";
+}
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2">
+            <div class="col">
+                <form>
+                    <div class="input-group">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" id="filter-dropdown" aria-label="@T["Filters"]" aria-haspopup="true" aria-expanded="false">
+                            <i class="fa-solid fa-filter" title="@T["Filters"]" aria-hidden="true"></i>
+                        </button>
+                        <div class="@dropdownClassList" aria-labelledby="filter-dropdown">
+                            @* Latest not surfaced here to be consistent with the main content items list filter. *@
+                            <a class="dropdown-item" href="?Status=Draft">@T["Only draft items"]</a>
+                            <a class="dropdown-item" href="?Status=Published">@T["Only published items"]</a>
+                            <a class="dropdown-item" href="?Status=Owner">@T["Owned by me"]</a>
+                        </div>
+                        <input name="@nameof(ListPartFilterViewModel.Status)" value="@Model.ListPartFilterViewModel.Status" class="form-control" type="hidden" />
+                        <input name="@nameof(ListPartFilterViewModel.DisplayText)" value="@Model.ListPartFilterViewModel.DisplayText" class="form-control" placeholder="@T["Search"]" type="search" autofocus />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

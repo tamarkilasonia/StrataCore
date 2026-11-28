@@ -1,0 +1,87 @@
+@model UserNotificationViewModel
+@{
+    var methodsHtmlId = Html.IdFor(x => x.Methods);
+}
+
+<div class="ocat-wrapper">
+    <span id="@Html.IdFor(m => m.Methods)_Label" class="ocat-label">@T["Notification Methods"]</span>
+
+    <div class="ocat-end" role="group" aria-labelledby="@Html.IdFor(m => m.Methods)_Label">
+        <span class="hint">
+            @T["Select all notification methods to receive."]
+        </span>
+        <ul class="list-group" id="@methodsHtmlId">
+            @foreach (var option in Model.AvailableMethods)
+            {
+                var htmlId = $"{methodsHtmlId}_Method_{option.Value}";
+
+                <li class="list-group-item">
+                    <div class="form-check">
+                        <input type="hidden" name="@Html.NameFor(x => x.SortedMethods)" value="@option.Value" />
+                        <input class="form-check-input" type="checkbox" name="@Html.NameFor(x => x.Methods)" value="@option.Value" id="@htmlId" @(Model.Methods.Contains(option.Value, StringComparer.OrdinalIgnoreCase) ? " checked " : "")>
+                        <label class="form-check-label" for="@htmlId">
+                            @option.Text
+                        </label>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (Model.AvailableMethods.Count() > 1)
+        {
+            <span class="hint">@T["From the list above, you can sort the notification priority where the most important method is on the top."]</span>
+        }
+    </div>
+</div>
+
+@if (Model.TypePreferences.Count > 0)
+{
+    var typeMethodsName = Html.NameFor(x => x.TypeMethods);
+    var typeMethodsId = Html.IdFor(x => x.TypeMethods);
+
+    <div class="ocat-wrapper">
+        <span id="@Html.IdFor(m => m)_NotificationTypes_Label" class="ocat-label">@T["Notification Types"]</span>
+        <div class="ocat-end" role="group" aria-labelledby="@Html.IdFor(m => m)_NotificationTypes_Label">
+            <span class="hint">@T["Choose how you receive each type of notification. A method turned off above stays off for every type."]</span>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" id="@typeMethodsId">
+                    <thead>
+                        <tr>
+                            <th scope="col">@T["Type"]</th>
+                            @foreach (var method in Model.AvailableMethods)
+                            {
+                                <th scope="col" class="text-center">@method.Text</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var type in Model.TypePreferences)
+                        {
+                            <tr>
+                                <th scope="row" class="fw-normal">
+                                    @type.DisplayName
+                                    @if (!string.IsNullOrEmpty(type.Description))
+                                    {
+                                        <span class="hint d-block">@type.Description</span>
+                                    }
+                                </th>
+                                @foreach (var method in Model.AvailableMethods)
+                                {
+                                    var htmlId = $"{typeMethodsId}_{type.Name}_{method.Value}";
+
+                                    <td class="text-center">
+                                        <div class="form-check d-inline-block">
+                                            <input class="form-check-input" type="checkbox" name="@($"{typeMethodsName}[{type.Name}]")" value="@method.Value" id="@htmlId" @(type.EnabledMethods.Contains(method.Value, StringComparer.OrdinalIgnoreCase) ? "checked" : null)>
+                                            <label class="form-check-label visually-hidden" for="@htmlId">@T["Receive {0} with {1}", type.DisplayName, method.Text]</label>
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<script asp-src="~/OrchardCore.Notifications/Scripts/user-notification-preferences-part/user-notification-preferences-part.min.js" debug-src="~/OrchardCore.Notifications/Scripts/user-notification-preferences-part/user-notification-preferences-part.js" at="Foot" type="module"></script>

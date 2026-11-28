@@ -1,0 +1,16 @@
+@model LayerEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LayersCreate" title="@T["Create Layer"]">
+        <breadcrumb-item id="Layers" action="Index" controller="Admin" area="OrchardCore.Layers" permission="@Permissions.ManageLayers.Name">@T["Widgets and Layers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+        <button class="btn btn-primary create" type="submit">@T["Create"]</button>
+    </div>
+</form>

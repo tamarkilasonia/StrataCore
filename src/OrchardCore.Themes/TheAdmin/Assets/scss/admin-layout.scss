@@ -1,0 +1,5 @@
+@use 'variables';
+
+// These files will be compiled with [dir] directive.
+@use 'admin/layout';
+@use 'admin/sidebar-menu';

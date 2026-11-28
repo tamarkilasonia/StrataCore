@@ -1,0 +1,94 @@
+using OrchardCore.Security;
+using OrchardCore.Security.AuthorizationHandlers;
+using OrchardCore.Security.Permissions;
+
+namespace OrchardCore.Tests.Security;
+
+public class PermissionHandlerTests
+{
+    [Theory]
+    [InlineData("Allowed", true)]
+    [InlineData("NotAllowed", false)]
+    public async Task GrantsClaimsPermissions_Default_Succeeds(string required, bool success)
+    {
+        // Arrange
+        var context = PermissionHandlerHelper.CreateTestAuthorizationHandlerContext(new Permission(required), ["Allowed"], true);
+        var permissionHandler = CreatePermissionHandler();
+
+        // Act
+        await permissionHandler.HandleAsync(context);
+
+        // Assert
+        Assert.Equal(success, context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task DoNotRevokeExistingGrants_Default_Succeeds()
+    {
+        // Arrange
+        var context = PermissionHandlerHelper.CreateTestAuthorizationHandlerContext(new Permission("Required"), ["Other"], true);
+        var permissionHandler = CreatePermissionHandler();
+
+        await context.SuccessAsync("Required");
+
+        // Act
+        await permissionHandler.HandleAsync(context);
+
+        // Assert
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task DoNotHandleNonAuthenticated_Default_Succeeds()
+    {
+        // Arrange
+        var context = PermissionHandlerHelper.CreateTestAuthorizationHandlerContext(new Permission("Allowed"), ["Allowed"]);
+        var permissionHandler = CreatePermissionHandler();
+
+        // Act
+        await permissionHandler.HandleAsync(context);
+
+        // Assert
+        Assert.False(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task GrantsInheritedPermissions_Default_Succeeds()
+    {
+        // Arrange
+        var level2 = new Permission("Implicit2");
+        var level1 = PermissionHelpers.Create("Implicit1", "Foo", level2);
+        var required = PermissionHelpers.Create("Required", "Foo", level1);
+
+        var context = PermissionHandlerHelper.CreateTestAuthorizationHandlerContext(required, ["Implicit2"], true);
+        var permissionHandler = CreatePermissionHandler();
+
+        // Act
+        await permissionHandler.HandleAsync(context);
+
+        // Assert
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task IsCaseInsensitive_Default_Succeeds()
+    {
+        // Arrange
+        var required = new Permission("required");
+
+        var context = PermissionHandlerHelper.CreateTestAuthorizationHandlerContext(required, ["ReQuIrEd"], true);
+        var permissionHandler = CreatePermissionHandler();
+
+        // Act
+        await permissionHandler.HandleAsync(context);
+
+        // Assert
+        Assert.True(context.HasSucceeded);
+    }
+
+    private static PermissionHandler CreatePermissionHandler()
+    {
+        var permissionGrantingService = new DefaultPermissionGrantingService();
+        return new PermissionHandler(permissionGrantingService);
+    }
+}

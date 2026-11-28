@@ -1,0 +1,21 @@
+@model OrchardCore.Admin.ViewModels.AdminSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="DisplayThemeToggler">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="DisplayThemeToggler" class="form-check-input" type="checkbox" />
+            <label asp-for="DisplayThemeToggler" class="form-check-label">@T["Enable theme toggler"]</label>
+        </div>
+        <span class="hint">@T["Whether or not to display a theme toggler."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="DisplayTitlesInTopbar">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="DisplayTitlesInTopbar" class="form-check-input" type="checkbox" />
+            <label asp-for="DisplayTitlesInTopbar" class="form-check-label">@T["Display titles in top bar"]</label>
+        </div>
+        <span class="hint">@T["Whether the titles are displayed in the top bar."]</span>
+    </div>
+</div>

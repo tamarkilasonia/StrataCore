@@ -1,0 +1,21 @@
+@using OrchardCore
+@model OrchardCore.Users.Workflows.ViewModels.ValidateUserTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="SetUserName">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" asp-for="SetUserName" class="form-check-input" />
+            <label asp-for="SetUserName" class="form-check-label">@T["Set the 'UserName' workflow property if the user is authenticated"]</label>
+        </div>
+        <span asp-validation-for="SetUserName"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Roles">
+    <span id="@Html.IdFor(m => m.Roles)_Label" class="ocat-label">@T["Roles"]</span>
+    <div class="ocat-end" role="group" aria-labelledby="@Html.IdFor(m => m.Roles)_Label">
+        @await Component.InvokeAsync("SelectRoles", new { selectedRoles = Model.Roles, htmlName = Html.NameFor(m => m.Roles), except = new[] { OrchardCoreConstants.Roles.Anonymous, OrchardCoreConstants.Roles.Authenticated } })
+        <span asp-validation-for="Roles"></span>
+        <span class="hint">@T["The 'InRole' outcome will be triggered if the user has at least one of the selected roles."]</span>
+    </div>
+</div>
