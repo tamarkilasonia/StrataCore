@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/StrataCore/Modules/StrataCore.Workspace/StrataCore.Workspace.csproj" />
+    <Project Path="src/StrataCore/Modules/StrataCore.Documents/StrataCore.Documents.csproj" />
   </Folder>
   <Folder Name="/src/Themes/">
     <Project Path="src/StrataCore/Themes/StrataCore.Theme/StrataCore.Theme.csproj" />

@@ -29,7 +29,8 @@
         "TheAdmin",
         "StrataCore.Theme",
 
-        "StrataCore.Workspace"
+        "StrataCore.Workspace",
+        "StrataCore.Documents"
       ]
     },
     {

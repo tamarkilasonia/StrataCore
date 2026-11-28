@@ -1,0 +1,47 @@
+@model DocumentFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label">@T["Title"] <span class="text-danger" aria-hidden="true">*</span></label>
+    <input asp-for="Title" class="form-control" required />
+    <span asp-validation-for="Title" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label">@T["Description"]</label>
+    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <label asp-for="Category" class="form-label">@T["Category"]</label>
+        <input asp-for="Category" class="form-control" placeholder="@T["Policy, Contract, Procedure..."]" />
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Confidentiality" class="form-label">@T["Confidentiality"]</label>
+        <select asp-for="Confidentiality" class="form-select" asp-items="Html.GetEnumSelectList<ConfidentialityLevel>()"></select>
+        <span asp-validation-for="Confidentiality" class="text-danger"></span>
+        <span class="form-text">@T["Confidential documents are visible to their department, restricted ones only to the people they are shared with."]</span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DepartmentId" class="form-label">@T["Department"]</label>
+        <select asp-for="DepartmentId" class="form-select">
+            <option value="">@T["None"]</option>
+            @foreach (var department in Model.Departments)
+            {
+                <option value="@department.Key">@department.Value</option>
+            }
+        </select>
+        <span asp-validation-for="DepartmentId" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tags" class="form-label">@T["Tags"]</label>
+    <input asp-for="Tags" class="form-control" placeholder="@T["security, iso-27001"]" />
+    <span asp-validation-for="Tags" class="text-danger"></span>
+    <span class="form-text">@T["Separate the tags with commas."]</span>
+</div>
