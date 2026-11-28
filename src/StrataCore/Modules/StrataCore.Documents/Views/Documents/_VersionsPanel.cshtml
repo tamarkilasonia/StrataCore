@@ -1,0 +1,111 @@
+@model VersionsPanelViewModel
+@{
+    var document = Model.Document;
+}
+
+<section class="strata-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="mb-0">@T["File and versions"]</h2>
+        @if (document.CurrentVersion is { } current)
+        {
+            <a class="btn btn-sm btn-outline-primary" asp-controller="DocumentFiles" asp-action="Download" asp-route-id="@document.DocumentId" asp-route-number="@current.Number">@T["Download {0}", current.Number]</a>
+        }
+    </div>
+
+    @if (Model.ActiveCheckOut is { } checkOut)
+    {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center">
+            <span>@T["Checked out by {0} until {1} UTC.", checkOut.UserName, checkOut.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")]</span>
+            @if (Model.IsCheckedOutByMe || Model.CanForceRelease)
+            {
+                <form asp-controller="DocumentFiles" asp-action="Release" asp-route-id="@document.DocumentId" method="post">
+                    <button type="submit" class="btn btn-sm btn-secondary">@T["Release"]</button>
+                </form>
+            }
+        </div>
+    }
+    else if (Model.CanEdit)
+    {
+        <form asp-controller="DocumentFiles" asp-action="CheckOut" asp-route-id="@document.DocumentId" method="post" class="mb-3">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Check out to edit the file"]</button>
+        </form>
+    }
+
+    @if (Model.CanUpload)
+    {
+        <form asp-controller="DocumentFiles" asp-action="Upload" asp-route-id="@document.DocumentId" method="post" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+            <div class="col-md-5">
+                <label for="file" class="form-label">@T["New version"]</label>
+                <input id="file" name="file" type="file" class="form-control" accept="@Model.AcceptedExtensions" required />
+                <span class="form-text">@T["Up to {0} MB.", Model.MaxFileSizeMegabytes]</span>
+            </div>
+            <div class="col-md-4">
+                <label for="comment" class="form-label">@T["Comment"]</label>
+                <input id="comment" name="comment" class="form-control" maxlength="@ManagedDocument.VersionCommentMaxLength" />
+            </div>
+            <div class="col-md-3">
+                @if (Model.IsCheckedOutByMe)
+                {
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" id="checkIn" name="checkIn" value="true" checked />
+                        <label class="form-check-label" for="checkIn">@T["Check in"]</label>
+                    </div>
+                }
+                <button type="submit" class="btn btn-primary w-100">@T["Upload"]</button>
+            </div>
+        </form>
+    }
+
+    @if (document.Versions.Count == 0)
+    {
+        <p class="text-muted mb-0">@T["No file was uploaded yet."]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table strata-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Version"]</th>
+                        <th scope="col">@T["File"]</th>
+                        <th scope="col">@T["Author"]</th>
+                        <th scope="col">@T["Date"]</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var version in document.Versions.Reverse())
+                    {
+                        <tr>
+                            <td>
+                                <strong>@version.Number</strong>
+                                @if (version.Number.IsMajor)
+                                {
+                                    <span class="strata-badge strata-badge-approved">@T["Published"]</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-controller="DocumentFiles" asp-action="Download" asp-route-id="@document.DocumentId" asp-route-number="@version.Number">@version.File.FileName</a>
+                                <div class="small text-muted">@((version.File.SizeBytes / 1024.0).ToString("0.#")) KB &middot; SHA-256 @version.File.Sha256[..12]</div>
+                                @if (!string.IsNullOrEmpty(version.Comment))
+                                {
+                                    <div class="small">@version.Comment</div>
+                                }
+                            </td>
+                            <td>@version.AuthorName</td>
+                            <td>@version.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                @if (Model.CanUpload && version != document.CurrentVersion)
+                                {
+                                    <form asp-controller="DocumentFiles" asp-action="Restore" asp-route-id="@document.DocumentId" asp-route-number="@version.Number" method="post">
+                                        <button type="submit" class="btn btn-sm btn-link">@T["Restore"]</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
