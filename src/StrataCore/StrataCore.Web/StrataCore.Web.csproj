@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Necessary as we reference the Orchard Core projects and not their packages. -->
+  <Import Project="..\..\OrchardCore\OrchardCore.Application.Cms.Core.Targets\OrchardCore.Application.Cms.Core.Targets.props" />
+
+  <PropertyGroup>
+    <TargetFrameworks>$(CommonTargetFrameworks)</TargetFrameworks>
+    <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>5f4c1d02-9a6e-4f1b-a9a8-2b7f6c0e5a31</UserSecretsId>
+    <Description>The StrataCore web host: an enterprise document management application built on the Orchard Core Framework.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <Target Name="EnsureWwwRootExists" BeforeTargets="Build;Publish">
+    <MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot" />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StrataCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\OrchardCore\OrchardCore.Application.Cms.Targets\OrchardCore.Application.Cms.Targets.csproj" />
+    <ProjectReference Include="..\..\OrchardCore\OrchardCore.Logging.NLog\OrchardCore.Logging.NLog.csproj" />
+    <ProjectReference Include="..\Modules\StrataCore.Workspace\StrataCore.Workspace.csproj" />
+    <ProjectReference Include="..\Themes\StrataCore.Theme\StrataCore.Theme.csproj" />
+  </ItemGroup>
+
+  <!-- Necessary as we reference the Orchard Core projects and not their packages. -->
+  <Import Project="..\..\OrchardCore\OrchardCore.Application.Cms.Core.Targets\OrchardCore.Application.Cms.Core.Targets.targets" />
+  <Import Project="..\..\OrchardCore\OrchardCore.Application.Targets\OrchardCore.Application.Targets.targets" />
+
+</Project>

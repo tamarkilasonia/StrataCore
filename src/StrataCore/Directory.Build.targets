@@ -1,0 +1,5 @@
+<Project>
+
+  <Import Project="..\OrchardCore.Build\OrchardCore.Commons.targets" />
+
+</Project>

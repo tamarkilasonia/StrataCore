@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>StrataCore.Domain</RootNamespace>
+    <Nullable>enable</Nullable>
+    <!-- The domain model has no framework dependency: it only describes business rules. -->
+    <GenerateLocalizationCatalog>false</GenerateLocalizationCatalog>
+    <Description>StrataCore domain model: aggregates, value objects and business rules, free of any infrastructure dependency.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StrataCore.Tests" />
+  </ItemGroup>
+
+</Project>

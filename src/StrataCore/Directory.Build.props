@@ -1,0 +1,18 @@
+<Project>
+
+  <!-- StrataCore reuses the build conventions (analyzers, StyleCop, target frameworks) of the Orchard Core repository. -->
+  <Import Project="..\..\Directory.Build.props" />
+  <Import Project="..\OrchardCore.Build\OrchardCore.Commons.props" />
+
+  <PropertyGroup>
+    <TargetFrameworks>$(CommonTargetFrameworks)</TargetFrameworks>
+    <Product>StrataCore</Product>
+    <Authors>Tamar Kilasonia</Authors>
+    <Owners>Tamar Kilasonia</Owners>
+    <Copyright>StrataCore by Tamar Kilasonia. Built on the Orchard Core Framework, (c) .NET Foundation and Orchard Core contributors, BSD-3-Clause.</Copyright>
+    <RepositoryUrl>https://github.com/tamarkilasonia/StrataCore</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/tamarkilasonia/StrataCore</PackageProjectUrl>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>
