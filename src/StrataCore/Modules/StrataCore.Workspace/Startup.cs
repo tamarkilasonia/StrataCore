@@ -21,6 +21,7 @@ public sealed class Startup : StartupBase
 
         services.AddPermissionProvider<StrataPermissionProvider>();
         services.AddScoped<ICurrentUserAccessor, CurrentUserAccessor>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddNavigationProvider<WorkspaceNavigation>();
         services.AddNavigationProvider<AdminMenu>();

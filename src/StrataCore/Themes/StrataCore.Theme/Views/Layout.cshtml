@@ -57,6 +57,14 @@
     <div class="strata-main">
         <main class="strata-content">
             @await RenderSectionAsync("Messages", required: false)
+            @if (TempData["strata:message"] is string message)
+            {
+                <div class="alert alert-success" role="status">@message</div>
+            }
+            @if (TempData["strata:error"] is string error)
+            {
+                <div class="alert alert-danger" role="alert">@error</div>
+            }
             @await RenderBodyAsync()
         </main>
         <footer class="strata-footer">

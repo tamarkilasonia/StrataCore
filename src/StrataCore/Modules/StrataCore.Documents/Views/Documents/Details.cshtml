@@ -1,0 +1,130 @@
+@model DocumentDetailsViewModel
+@{
+    var document = Model.Document;
+    Title.AddSegment(new Microsoft.AspNetCore.Html.HtmlString(System.Net.WebUtility.HtmlEncode(document.Title)));
+}
+
+<div class="strata-page-header">
+    <div>
+        <a asp-action="Index" class="small">&larr; @T["All documents"]</a>
+        <h1>@document.Title</h1>
+        <p>
+            <span class="strata-badge strata-badge-@document.Status.ToString().ToLowerInvariant()">@document.Status</span>
+            <span class="strata-badge strata-badge-@document.Confidentiality.ToString().ToLowerInvariant()">@document.Confidentiality</span>
+            @T["Owned by {0}", document.OwnerName]
+        </p>
+    </div>
+    @if (Model.CanEdit)
+    {
+        <div class="d-flex gap-2">
+            @if (document.IsArchived)
+            {
+                <form asp-action="Unarchive" asp-route-id="@document.DocumentId" method="post">
+                    <button type="submit" class="btn btn-secondary">@T["Restore as draft"]</button>
+                </form>
+            }
+            else
+            {
+                @if (DocumentLifecycle.CanTransition(document.Status, DocumentStatus.Archived))
+                {
+                    <form asp-action="Archive" asp-route-id="@document.DocumentId" method="post">
+                        <button type="submit" class="btn btn-outline-danger">@T["Archive"]</button>
+                    </form>
+                }
+                @if (DocumentLifecycle.IsEditable(document.Status))
+                {
+                    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@document.DocumentId">@T["Edit details"]</a>
+                }
+            }
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <section class="strata-card">
+            <h2>@T["Details"]</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@T["Description"]</dt>
+                <dd class="col-sm-9" style="white-space: pre-line">@(document.Description ?? "-")</dd>
+                <dt class="col-sm-3">@T["Category"]</dt>
+                <dd class="col-sm-9">@(document.Category ?? "-")</dd>
+                <dt class="col-sm-3">@T["Department"]</dt>
+                <dd class="col-sm-9">@(Model.DepartmentName ?? "-")</dd>
+                <dt class="col-sm-3">@T["Tags"]</dt>
+                <dd class="col-sm-9">
+                    @if (document.Tags.Count == 0)
+                    {
+                        <span>-</span>
+                    }
+                    @foreach (var tag in document.Tags)
+                    {
+                        <a class="strata-tag" asp-action="Index" asp-route-tag="@tag">@tag</a>
+                    }
+                </dd>
+                <dt class="col-sm-3">@T["Created"]</dt>
+                <dd class="col-sm-9">@document.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                <dt class="col-sm-3">@T["Modified"]</dt>
+                <dd class="col-sm-9 mb-0">@document.ModifiedUtc.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+            </dl>
+        </section>
+
+        @foreach (var panel in Model.Panels.OrderBy(p => p.Position))
+        {
+            <partial name="@panel.ViewName" model="panel.Model" />
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <section class="strata-card">
+            <h2>@T["Shared with"]</h2>
+            @if (Model.SharedWith.Count == 0)
+            {
+                <p class="text-muted">@T["Not shared with anyone."]</p>
+            }
+            else
+            {
+                <ul class="list-unstyled">
+                    @foreach (var shared in Model.SharedWith)
+                    {
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>@shared.Value</span>
+                            @if (Model.CanEdit)
+                            {
+                                <form asp-action="Unshare" asp-route-id="@document.DocumentId" method="post">
+                                    <input type="hidden" name="userId" value="@shared.Key" />
+                                    <button type="submit" class="btn btn-sm btn-link text-danger">@T["Remove"]</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (Model.CanEdit && !document.IsArchived)
+            {
+                <form asp-action="Share" asp-route-id="@document.DocumentId" method="post" class="d-flex gap-2">
+                    <label for="share-user" class="visually-hidden">@T["User name or email"]</label>
+                    <input id="share-user" name="user" class="form-control form-control-sm" placeholder="@T["User name or email"]" required />
+                    <button type="submit" class="btn btn-sm btn-primary">@T["Share"]</button>
+                </form>
+            }
+        </section>
+
+        <section class="strata-card">
+            <h2>@T["History"]</h2>
+            <ol class="strata-timeline">
+                @foreach (var entry in document.History.Reverse().Take(20))
+                {
+                    <li>
+                        <time datetime="@entry.OccurredUtc.ToString("o")">@entry.OccurredUtc.ToString("yyyy-MM-dd HH:mm")</time>
+                        <strong>@entry.Kind</strong> @T["by {0}", entry.UserName]
+                        @if (!string.IsNullOrEmpty(entry.Details))
+                        {
+                            <div class="small text-muted">@entry.Details</div>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+</div>
