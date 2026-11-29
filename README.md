@@ -1,149 +1,224 @@
+<div align="center">
+
 # StrataCore
 
-**StrataCore** is an enterprise document management application built in C# on ASP.NET Core and the
-[Orchard Core Framework](https://github.com/OrchardCMS/OrchardCore). It manages the whole life of a
-document: classification and access control, file versions, multi-stage approval workflows, departments
-and analytics. Everything is available both in a web workspace and through a REST API.
+**Enterprise document management with role-based approval workflows, built on ASP.NET Core.**
 
-> **Attribution.** This repository is a fork of [Orchard Core](https://github.com/OrchardCMS/OrchardCore)
-> (BSD-3-Clause, © .NET Foundation and Orchard Core contributors). Its history and authorship are preserved,
-> and its original README is in [README.OrchardCore.md](README.OrchardCore.md). StrataCore is the code under
-> [`src/StrataCore`](src/StrataCore) and [`test/StrataCore.Tests`](test/StrataCore.Tests). It uses Orchard Core
-> as its framework for modularity, multi-tenancy, identity, roles and data access.
+[![CI](https://github.com/tamarkilasonia/StrataCore/actions/workflows/stratacore.yml/badge.svg?branch=stratacore-development)](https://github.com/tamarkilasonia/StrataCore/actions/workflows/stratacore.yml)
+![.NET](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-15-239120?logo=csharp&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-113%20passing-2ea44f)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-## Features
+</div>
 
-| Area | What it does |
+StrataCore manages the full lifecycle of a business document. A document is classified, versioned and shared,
+reviewed through multi-stage approval workflows, and published. Analytics track the whole process. Everything is
+available in a web workspace and through a REST API.
+
+## Contents
+
+- [Highlights](#highlights)
+- [Architecture](#architecture)
+- [Document lifecycle](#document-lifecycle)
+- [Getting started](#getting-started)
+- [REST API](#rest-api)
+- [Security](#security)
+- [Testing](#testing)
+- [Tech stack](#tech-stack)
+- [Acknowledgements and license](#acknowledgements-and-license)
+
+## Highlights
+
+| | |
 |---|---|
-| **Document management** | Documents with a title, description, category, normalized tags, department and confidentiality level (Public, Internal, Confidential, Restricted). Sharing with users, archiving, full-text title search, filters, sorting and paging, and an audit history of every change. |
-| **Access control** | One policy decides who sees a document: its owner, the users it is shared with, the members of its department for confidential documents, and holders of the classified-access permission. The same rule runs in SQL, so a search never returns a document the user can't see. Documents a user can't see are reported as *not found*, so their existence doesn't leak. |
-| **Version control** | Immutable file versions (0.1, 0.2, …) with a SHA-256 hash each. Expiring check-out locks, check-in, and restoring an old version as a new one. Approval publishes the current file as the next major version (1.0, 2.0, …). |
-| **Upload security** | An allowlist of office, PDF, image and text formats. The media type comes from the extension, never from the client. Magic-number checks reject, for example, an executable renamed to `.pdf`. File names are sanitized, and the size limit is enforced while streaming. Downloads are sent with `nosniff` and an ETag. |
-| **Approval workflows** | Ordered stages, each reviewed by a role, with a number of required approvals and a due time. Built-in rules: the submitter can't approve their own document, each reviewer decides once per stage, and a rejection needs a reason. Overdue reviews are detected, and reviewers get an inbox sorted by urgency. |
-| **Users and departments** | Departments with unique codes, members and a manager. Membership grants access to the department's confidential documents. Users, roles and sign-in come from Orchard Core identity. StrataCore adds its own permissions and maps them to the default roles. |
-| **Dashboard** | Documents by status, confidentiality and department, documents created per day, pending and overdue reviews, approval rate and average review time. The figures are computed from index tables only. |
-| **REST API** | 36 endpoints under `/api/strata`. Errors are RFC 9457 problem details with stable error codes. Clients authenticate with a bearer token or the site cookie, and cookie requests are protected against CSRF. |
+| **Documents** | Classification (Public, Internal, Confidential, Restricted), departments, normalized tags, sharing, archiving, search with filters and paging, and an audit trail of every change. |
+| **Access control** | A single policy decides who can see a document. It runs in C# and is translated to SQL, so search results never include a document the user can't open. |
+| **Version control** | Immutable versions with SHA-256 hashes, expiring check-out locks, check-in, and non-destructive restore. Approval publishes the current file as the next major version. |
+| **Approval workflows** | Multi-stage reviews by role, with required approval counts and due dates, segregation of duties, mandatory rejection reasons and an urgency-sorted reviewer inbox. |
+| **Departments** | Teams with unique codes, members and a manager. Members can see their department's confidential documents. |
+| **Dashboard** | Document statistics, daily activity, pending and overdue reviews, approval rate and average review time. |
+| **REST API** | 36 endpoints with RFC 9457 problem details and stable error codes, authenticated by bearer token or by cookie with CSRF protection. |
 
 ## Architecture
 
-StrataCore follows a layered (clean) architecture. The business rules don't depend on any framework:
+StrataCore uses a layered, clean architecture. The business rules depend on no framework, and the framework is
+reached only through small interfaces (ports).
+
+```mermaid
+flowchart TB
+    subgraph Web["Web layer: Orchard Core modules"]
+        UI["Workspace UI<br/>(MVC, Razor)"]
+        API["REST API<br/>(minimal APIs)"]
+    end
+    subgraph App["Application layer"]
+        UC["Use cases<br/>DocumentService · ApprovalService · DashboardService ..."]
+        Ports["Ports<br/>IDocumentRepository · IUnitOfWork · IDocumentContentStore ..."]
+    end
+    subgraph Domain["Domain layer"]
+        Agg["Aggregates and rules<br/>ManagedDocument · ApprovalRequest · Department"]
+    end
+    subgraph Infra["Infrastructure"]
+        DB[("Database<br/>YesSql")]
+        FS[("File storage")]
+    end
+    UI --> UC
+    API --> UC
+    UC --> Agg
+    UC --> Ports
+    Ports -.implemented by.-> DB
+    Ports -.implemented by.-> FS
+```
 
 ```
 src/StrataCore/
-├── StrataCore.Domain/         Aggregates and business rules, with no dependencies
-│                              ManagedDocument, ApprovalWorkflow, ApprovalRequest, Department, Result/Error
-├── StrataCore.Application/    Use cases and ports (interfaces), with no framework dependencies
-│                              DocumentService, DocumentVersioningService, ApprovalService,
-│                              DepartmentService, DashboardService, DocumentAccessPolicy, IUnitOfWork
-├── Modules/                   Orchard Core modules: infrastructure, REST API and screens
-│   ├── StrataCore.Workspace     Permissions, user context, API conventions, workspace shell
-│   ├── StrataCore.Documents     YesSql persistence, file storage, document and version API/UI
-│   ├── StrataCore.Organization  Departments
-│   ├── StrataCore.Approvals     Approval workflows
-│   └── StrataCore.Analytics     Dashboard
-├── Themes/StrataCore.Theme    Workspace layout and styles
-└── StrataCore.Web/            The ASP.NET Core host
+├── StrataCore.Domain/            Aggregates, value objects and business rules (no dependencies)
+├── StrataCore.Application/       Use cases, access policy and ports (no framework dependencies)
+├── Modules/
+│   ├── StrataCore.Workspace      Permissions, user context, API conventions, workspace shell
+│   ├── StrataCore.Documents      Documents, versions, persistence and file storage
+│   ├── StrataCore.Organization   Departments and memberships
+│   ├── StrataCore.Approvals      Approval workflows and reviewer inbox
+│   └── StrataCore.Analytics      Dashboard
+├── Themes/StrataCore.Theme       Workspace layout and styles
+└── StrataCore.Web/               ASP.NET Core host
+test/StrataCore.Tests/            Unit and integration tests
 ```
 
-Key design decisions:
+**Design decisions**
 
-- **Rich domain model.** Aggregates protect their invariants, such as the lifecycle state machine,
-  segregation of duties and check-out rules. Business failures are returned as `Result` values with
-  stable error codes instead of exceptions, and the API maps them to HTTP status codes.
-- **Ports and adapters.** The application layer defines `IDocumentRepository`, `IDocumentContentStore`,
-  `IUnitOfWork` and the other ports. The modules implement them with YesSql and the file system.
-- **Unit of work and optimistic concurrency.** Repositories only stage changes, and each use case commits
-  once. Concurrent edits of the same aggregate are reported as `409 Conflict`.
-- **Database design.** Each aggregate type has its own YesSql collection (document tables) with map index
-  tables. The database indexes match the queries: inbox by role and due date, visibility by owner,
-  confidentiality and department, tags and shares.
-- **Authorization in the application layer.** The web layer turns claims and permissions into a
-  `UserContext`, and the use cases authorize against it, so the rules are unit tested without a web host.
-- **Extensibility.** Modules extend each other through small interfaces. For example, Approvals adds a
-  panel to the document page with `IDocumentPanelProvider`, and Organization adds department memberships
-  to the user context with `IUserContextEnricher`.
+- **Rich domain model.** Aggregates guard their own invariants: the lifecycle state machine, check-out
+  locks and segregation of duties. Expected failures are returned as `Result` values with stable error codes,
+  and exceptions are kept for actual faults.
+- **Authorization as business logic.** The web layer turns claims and permissions into a `UserContext`, and the
+  use cases decide from it, so every rule is unit tested without a web server.
+- **Unit of work and optimistic concurrency.** Repositories only stage changes, and each use case commits once.
+  Concurrent edits are returned as `409 Conflict` instead of silently overwriting each other.
+- **Purpose-built storage.** Each aggregate type has its own document collection, with index tables and
+  database indexes designed for its queries: visibility, tags, shares, and the inbox by role and due date.
+- **Modular by design.** Every feature is a module that can be turned on or off, and modules extend each other
+  through small interfaces such as `IDocumentPanelProvider` and `IUserContextEnricher`.
+
+## Document lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> InReview: submit (requires a file)
+    InReview --> Approved: all stages approved, publishes N.0
+    InReview --> Rejected: rejected with a reason
+    InReview --> Draft: review cancelled
+    Rejected --> InReview: resubmit
+    Rejected --> Draft: new version uploaded
+    Approved --> Draft: new version uploaded
+    Approved --> InReview: resubmit
+    Draft --> Archived
+    Approved --> Archived
+    Rejected --> Archived
+    Archived --> Draft: restore
+```
+
+A workflow is an ordered list of stages, for example *Legal review (Legal role, 1 approval, 24 h)* followed by
+*Board sign-off (Board role, 2 approvals, 48 h)*. Reviewers see the requests waiting for them in an inbox
+sorted by due date. The submitter can never approve their own document.
 
 ## Getting started
 
-Prerequisites: the .NET SDK listed in [global.json](global.json).
+**Prerequisites:** the .NET SDK version in [`global.json`](global.json).
 
 ```bash
-# Build StrataCore and the parts of Orchard Core it uses
+# Build and test
 dotnet build StrataCore.slnx
-
-# Run the tests
 dotnet test --project test/StrataCore.Tests/StrataCore.Tests.csproj
 
-# Run the site at http://localhost:5100.
-# The first run sets up a local SQLite site with the StrataCore recipe.
-# The development admin is 'admin', with the password in STRATA_ADMIN_PASSWORD (default 'Password1!').
+# Run locally at http://localhost:5100
+# (sets up a SQLite site on first run, with the admin account 'admin' / 'Password1!')
 src/StrataCore/scripts/run-dev.sh
 ```
 
-To set the site up by hand instead, run `dotnet run --project src/StrataCore/StrataCore.Web` and choose
-the **StrataCore** recipe in the setup screen. Reset the local site with `rm -rf src/StrataCore/StrataCore.Web/App_Data`.
+To set up the site manually instead, run `dotnet run --project src/StrataCore/StrataCore.Web` and choose the
+**StrataCore** recipe. To start over, delete `src/StrataCore/StrataCore.Web/App_Data`. To use your own admin
+password, set the `STRATA_ADMIN_PASSWORD` environment variable.
 
-Configuration (`appsettings.json`, section `OrchardCore:StrataCore:Documents`):
+<details>
+<summary><b>Configuration</b></summary>
+
+Section `OrchardCore:StrataCore:Documents` in `appsettings.json`:
 
 | Setting | Default | Description |
 |---|---|---|
-| `MaxFileSizeBytes` | `26214400` (25 MB) | The largest file accepted for a version. |
-| `CheckOutDuration` | `08:00:00` | How long a check-out lock lasts. |
+| `MaxFileSizeBytes` | `26214400` (25 MB) | Largest file accepted for a version |
+| `CheckOutDuration` | `08:00:00` | How long a check-out lock lasts |
 
-## Using the REST API
+</details>
 
-Sign in, then call the API with the cookie and the antiforgery token returned by `GET /api/strata/session`.
-Bearer tokens from the Orchard Core OpenID feature also work, and don't need the antiforgery header.
-[`src/StrataCore/scripts`](src/StrataCore/scripts) contains `login.sh` and `api.sh` helpers:
+## REST API
+
+All endpoints are under `/api/strata`. A browser client calls `GET /api/strata/session` to get its antiforgery
+token. Bearer-token clients don't need one.
 
 ```bash
 cd src/StrataCore/scripts
 ./login.sh admin 'Password1!' /tmp/jar
 ./api.sh /tmp/jar POST api/strata/documents '{"title":"Travel policy","confidentiality":"Internal","tags":["hr"]}'
-./api.sh /tmp/jar GET "api/strata/documents?q=travel&sort=Title"
+./api.sh /tmp/jar GET  "api/strata/documents?q=travel&sort=Title"
 ```
+
+<details>
+<summary><b>Endpoint reference</b></summary>
 
 | Resource | Endpoints |
 |---|---|
-| Session | `GET /api/strata/session` |
-| Documents | `GET, POST /documents` · `GET, PUT /documents/{id}` · `GET /documents/{id}/history` · `POST /documents/{id}/archive`, `/unarchive` · `POST /documents/{id}/shares` · `DELETE /documents/{id}/shares/{userId}` |
-| Versions | `GET, POST /documents/{id}/versions` (multipart) · `POST /documents/{id}/versions/{number}/restore` · `GET /documents/{id}/versions/{number}/content` · `GET /documents/{id}/content` · `POST, DELETE /documents/{id}/checkout` |
-| Approvals | `GET, POST /workflows` · `PUT /workflows/{id}` · `POST /documents/{id}/submit` · `GET /documents/{id}/approvals` · `GET /approvals/inbox` · `GET /approvals/{id}` · `POST /approvals/{id}/decision` · `POST /approvals/{id}/cancel` |
-| Departments | `GET, POST /departments` · `GET /departments/mine` · `GET, PUT, DELETE /departments/{id}` · `POST /departments/{id}/members` · `DELETE /departments/{id}/members/{userId}` · `PUT /departments/{id}/manager` |
+| Session | `GET /session` |
+| Documents | `GET` `POST /documents` · `GET` `PUT /documents/{id}` · `GET /documents/{id}/history` · `POST /documents/{id}/archive` · `POST /documents/{id}/unarchive` · `POST /documents/{id}/shares` · `DELETE /documents/{id}/shares/{userId}` |
+| Versions | `GET` `POST /documents/{id}/versions` · `POST /documents/{id}/versions/{number}/restore` · `GET /documents/{id}/versions/{number}/content` · `GET /documents/{id}/content` · `POST` `DELETE /documents/{id}/checkout` |
+| Approvals | `GET` `POST /workflows` · `PUT /workflows/{id}` · `POST /documents/{id}/submit` · `GET /documents/{id}/approvals` · `GET /approvals/inbox` · `GET /approvals/{id}` · `POST /approvals/{id}/decision` · `POST /approvals/{id}/cancel` |
+| Departments | `GET` `POST /departments` · `GET /departments/mine` · `GET` `PUT` `DELETE /departments/{id}` · `POST /departments/{id}/members` · `DELETE /departments/{id}/members/{userId}` · `PUT /departments/{id}/manager` |
 | Dashboard | `GET /dashboard?days=30` |
 
-All paths are relative to `/api/strata`. Example error:
+Errors follow RFC 9457 and include a stable `code`:
 
 ```json
 { "status": 409, "title": "The document is archived and read only.", "code": "Document.Archived" }
 ```
 
-## Permissions
+</details>
 
-| Permission | Granted by default to | Allows |
-|---|---|---|
-| Access the StrataCore workspace | Authenticated | Seeing the workspace and the public and internal documents |
-| Create documents and manage own documents | Author, Contributor | Creating documents and editing one's own |
-| Manage all documents | Editor, Administrator | Editing, archiving and unlocking any document |
-| View confidential and restricted documents | Editor, Administrator | Seeing every document |
-| Manage departments | Administrator | Creating departments and managing their members |
-| Manage approval workflows | Administrator | Defining workflows |
+## Security
 
-Reviewers are chosen by role: a stage reviewed by `Editor` appears in the inbox of every user with the
-Editor role, except the submitter.
+- **Least privilege:** six permissions, mapped by default to the Administrator, Editor, Author, Contributor and
+  Authenticated roles.
+- **No information leaks:** a document the user isn't allowed to see is reported as *not found*, never as *forbidden*.
+- **Safe uploads:** an allowlist of formats, media types derived on the server, file signature (magic number)
+  checks, sanitized file names, size limits enforced while streaming, and downloads sent with
+  `X-Content-Type-Options: nosniff`.
+- **CSRF protection:** API requests authenticated by cookie must send an antiforgery token. Unauthenticated API
+  calls get `401` instead of a login redirect.
+- **Tenant-scoped storage:** files are stored per tenant, under keys generated by the server, so path traversal
+  is impossible.
 
 ## Testing
 
-`test/StrataCore.Tests` holds over 110 tests:
+113 tests, run on every push by GitHub Actions:
 
-- **Domain:** aggregates, the lifecycle state machine, tag and text validation, and serialization round trips.
-- **Application:** every use case, with in-memory repositories that store JSON, so state never leaks
-  between calls through object references.
-- **Integration:** the YesSql repositories on a real SQLite database created by the real migrations. These
-  tests include a matrix showing that the SQL visibility filter returns exactly what the access policy
-  allows for every kind of user, optimistic concurrency conflicts, the approval inbox query, and a
-  regression test for multi-aggregate commits.
+| Level | Covers |
+|---|---|
+| **Domain** | Aggregates, the lifecycle state machine, validation rules and JSON serialization round trips |
+| **Application** | Every use case, against in-memory repositories that serialize to JSON like the real database |
+| **Integration** | Repositories on a real SQLite database created by the real migrations: the SQL access filter checked against the C# policy for every kind of user, optimistic concurrency, the inbox query, and multi-aggregate transactions |
 
-## License
+## Tech stack
 
-StrataCore is distributed under the [BSD-3-Clause license](LICENSE) of the Orchard Core project it builds upon.
+C# · ASP.NET Core (MVC, Razor, minimal APIs) · Orchard Core Framework · YesSql · SQLite (the databases
+supported by Orchard Core, such as SQL Server and PostgreSQL, can be configured) · xUnit v3 · GitHub Actions · Bootstrap 5
+
+## Acknowledgements and license
+
+StrataCore is built on the [Orchard Core Framework](https://github.com/OrchardCMS/OrchardCore), which provides
+modularity, multi-tenancy, identity and data access. The framework source is included in this repository
+(© .NET Foundation and Orchard Core contributors). Its full history is in the
+[original repository](https://github.com/OrchardCMS/OrchardCore), and its README is kept in
+[README.OrchardCore.md](README.OrchardCore.md). The StrataCore code is in [`src/StrataCore`](src/StrataCore)
+and [`test/StrataCore.Tests`](test/StrataCore.Tests).
+
+Distributed under the [BSD-3-Clause license](LICENSE).
