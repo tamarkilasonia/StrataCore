@@ -34,7 +34,11 @@ public sealed class DepartmentTests : IAsyncLifetime
 
     // Each call gets a new session, as each request does.
     private DepartmentService NewService()
-        => new(new YesSqlDepartmentRepository(_database.CreateSession()), _currentUser, new FakeUserDirectory(), new FakeTimeProvider());
+    {
+        var session = _database.CreateSession();
+
+        return new(new YesSqlDepartmentRepository(session), _currentUser, new FakeUserDirectory(), new StrataCore.Documents.Services.YesSqlUnitOfWork(session), new FakeTimeProvider());
+    }
 
     [Theory]
     [InlineData("fin", "FIN", true)]

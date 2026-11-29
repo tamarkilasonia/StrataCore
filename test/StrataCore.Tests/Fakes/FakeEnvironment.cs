@@ -49,3 +49,18 @@ public sealed class FakeTimeProvider : TimeProvider
 
     public void Advance(TimeSpan duration) => _now = _now.Add(duration);
 }
+
+/// <summary>
+/// A unit of work for the in-memory repositories, which store changes immediately.
+/// </summary>
+public sealed class FakeUnitOfWork : IUnitOfWork
+{
+    public int Commits { get; private set; }
+
+    public Task CommitAsync()
+    {
+        Commits++;
+
+        return Task.CompletedTask;
+    }
+}

@@ -12,6 +12,7 @@
     <Project Path="src/StrataCore/Modules/StrataCore.Workspace/StrataCore.Workspace.csproj" />
     <Project Path="src/StrataCore/Modules/StrataCore.Documents/StrataCore.Documents.csproj" />
     <Project Path="src/StrataCore/Modules/StrataCore.Organization/StrataCore.Organization.csproj" />
+    <Project Path="src/StrataCore/Modules/StrataCore.Approvals/StrataCore.Approvals.csproj" />
   </Folder>
   <Folder Name="/src/Themes/">
     <Project Path="src/StrataCore/Themes/StrataCore.Theme/StrataCore.Theme.csproj" />

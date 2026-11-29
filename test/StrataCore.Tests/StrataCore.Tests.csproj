@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\StrataCore\StrataCore.Application\StrataCore.Application.csproj" />
     <ProjectReference Include="..\..\src\StrataCore\StrataCore.Domain\StrataCore.Domain.csproj" />
     <ProjectReference Include="..\..\src\StrataCore\Modules\StrataCore.Organization\StrataCore.Organization.csproj" />
+    <ProjectReference Include="..\..\src\StrataCore\Modules\StrataCore.Approvals\StrataCore.Approvals.csproj" />
     <ProjectReference Include="..\..\src\OrchardCore\OrchardCore.Data.YesSql\OrchardCore.Data.YesSql.csproj" />
   </ItemGroup>
 

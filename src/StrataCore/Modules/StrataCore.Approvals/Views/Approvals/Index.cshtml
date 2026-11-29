@@ -1,0 +1,92 @@
+@model IReadOnlyList<ApprovalRequest>
+@{
+    Title.AddSegment(T["Approvals"]);
+    var workflows = (IReadOnlyList<ApprovalWorkflow>)ViewData["Workflows"];
+    var canManage = (bool)ViewData["CanManage"];
+    var now = (DateTime)ViewData["UtcNow"];
+}
+
+<div class="strata-page-header">
+    <div>
+        <h1>@T["Approvals"]</h1>
+        <p>@T["Documents waiting for your decision, the most urgent first."]</p>
+    </div>
+</div>
+
+<section class="strata-card">
+    <h2>@T["My review inbox"]</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">@T["Nothing waits for your review."]</p>
+    }
+    @foreach (var request in Model)
+    {
+        <div class="border-top pt-3 mt-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <a class="fw-semibold" href="~/documents/@request.DocumentId">@request.DocumentTitle</a>
+                    <div class="small text-muted">
+                        @T["{0} · stage {1} of {2}: {3} · submitted by {4}", request.WorkflowName, request.CurrentStageIndex + 1, request.Stages.Count, request.CurrentStage!.Name, request.SubmittedByName]
+                    </div>
+                </div>
+                <span class="strata-badge @(request.IsOverdue(now) ? "strata-badge-rejected" : "strata-badge-pending")">
+                    @(request.IsOverdue(now) ? T["Overdue since {0}", request.CurrentStageDueUtc!.Value.ToString("yyyy-MM-dd HH:mm")] : T["Due {0}", request.CurrentStageDueUtc!.Value.ToString("yyyy-MM-dd HH:mm")])
+                </span>
+            </div>
+            <form asp-action="Decide" asp-route-id="@request.RequestId" method="post" class="d-flex gap-2 mt-2 flex-wrap">
+                <label for="comment-@request.RequestId" class="visually-hidden">@T["Comment"]</label>
+                <input id="comment-@request.RequestId" name="comment" class="form-control form-control-sm" style="max-width: 420px" placeholder="@T["Comment (required to reject)"]" maxlength="@ApprovalRequest.CommentMaxLength" />
+                <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger">@T["Reject"]</button>
+                <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>
+            </form>
+        </div>
+    }
+</section>
+
+<section class="strata-card">
+    <h2>@T["Workflows"]</h2>
+    <ul class="list-unstyled">
+        @foreach (var workflow in workflows)
+        {
+            <li class="mb-2">
+                <strong>@workflow.Name</strong>
+                @if (!workflow.IsActive)
+                {
+                    <span class="strata-badge strata-badge-archived">@T["Inactive"]</span>
+                }
+                <div class="small text-muted">
+                    @string.Join(" → ", workflow.Stages.Select(s => $"{s.Name} ({s.RequiredRole} × {s.RequiredApprovals}, {s.DueInHours} h)"))
+                </div>
+            </li>
+        }
+    </ul>
+    @if (canManage)
+    {
+        <form asp-action="CreateWorkflow" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label for="wf-name" class="form-label">@T["Workflow name"]</label>
+                <input id="wf-name" name="name" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label for="wf-stage" class="form-label">@T["Stage"]</label>
+                <input id="wf-stage" name="stageName" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <label for="wf-role" class="form-label">@T["Reviewer role"]</label>
+                <input id="wf-role" name="role" class="form-control" required />
+            </div>
+            <div class="col-md-1">
+                <label for="wf-approvals" class="form-label">@T["Approvals"]</label>
+                <input id="wf-approvals" name="approvals" type="number" min="1" max="@ApprovalWorkflow.MaxApprovalsPerStage" value="1" class="form-control" />
+            </div>
+            <div class="col-md-1">
+                <label for="wf-due" class="form-label">@T["Hours"]</label>
+                <input id="wf-due" name="dueInHours" type="number" min="1" max="@ApprovalWorkflow.MaxDueInHours" value="72" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">@T["Add workflow"]</button>
+            </div>
+            <div class="col-12 form-text">@T["Workflows with several stages can be defined through the REST API (POST api/strata/workflows)."]</div>
+        </form>
+    }
+</section>

@@ -7,6 +7,7 @@ using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using StrataCore.Application.Common;
 using StrataCore.Application.Documents;
 using StrataCore.Documents.Api;
 using StrataCore.Documents.Indexes;
@@ -32,6 +33,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<StrataDocumentIndexProvider>();
         services.AddDataMigration<DocumentMigrations>();
 
+        services.AddScoped<IUnitOfWork, YesSqlUnitOfWork>();
         services.AddScoped<IDocumentRepository, YesSqlDocumentRepository>();
         services.AddScoped<DocumentService>();
         services.AddScoped<DocumentVersioningService>();

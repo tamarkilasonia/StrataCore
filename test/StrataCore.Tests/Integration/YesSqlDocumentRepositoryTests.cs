@@ -30,6 +30,14 @@ public sealed class YesSqlDocumentRepositoryTests : IAsyncLifetime
 
     private YesSqlDocumentRepository NewRepository() => new(_database.CreateSession());
 
+    /// <summary>Saves a document in its own unit of work.</summary>
+    private async Task SaveAsync(ManagedDocument document)
+    {
+        var session = _database.CreateSession();
+        await new YesSqlDocumentRepository(session).SaveAsync(document);
+        await new YesSqlUnitOfWork(session).CommitAsync();
+    }
+
     private static ManagedDocument NewDocument(
         string title,
         ConfidentialityLevel level = ConfidentialityLevel.Internal,
@@ -56,7 +64,7 @@ public sealed class YesSqlDocumentRepositoryTests : IAsyncLifetime
     {
         foreach (var document in documents)
         {
-            await NewRepository().SaveAsync(document);
+            await SaveAsync(document);
         }
     }
 
@@ -66,7 +74,7 @@ public sealed class YesSqlDocumentRepositoryTests : IAsyncLifetime
         var document = NewDocument("Data retention policy", tags: ["retention", "gdpr"]);
         document.ShareWith(TestUsers.BobActor, TestUsers.AliceActor, s_now);
 
-        await NewRepository().SaveAsync(document);
+        await SaveAsync(document);
         var loaded = await NewRepository().FindAsync(document.DocumentId);
 
         Assert.NotNull(loaded);
@@ -86,19 +94,21 @@ public sealed class YesSqlDocumentRepositoryTests : IAsyncLifetime
     public async Task SaveAsync_ConcurrentChange_ThrowsConflict()
     {
         var document = NewDocument("Procurement guide");
-        await NewRepository().SaveAsync(document);
+        await SaveAsync(document);
 
-        var first = NewRepository();
-        var second = NewRepository();
-        var copy1 = (await first.FindAsync(document.DocumentId))!;
-        var copy2 = (await second.FindAsync(document.DocumentId))!;
+        var firstSession = _database.CreateSession();
+        var secondSession = _database.CreateSession();
+        var copy1 = (await new YesSqlDocumentRepository(firstSession).FindAsync(document.DocumentId))!;
+        var copy2 = (await new YesSqlDocumentRepository(secondSession).FindAsync(document.DocumentId))!;
 
         copy1.UpdateDetails(new DocumentDetails { Title = "Procurement guide v2" }, TestUsers.AliceActor, s_now);
-        await first.SaveAsync(copy1);
+        await new YesSqlDocumentRepository(firstSession).SaveAsync(copy1);
+        await new YesSqlUnitOfWork(firstSession).CommitAsync();
 
         copy2.UpdateDetails(new DocumentDetails { Title = "Procurement guide v3" }, TestUsers.AliceActor, s_now);
+        await new YesSqlDocumentRepository(secondSession).SaveAsync(copy2);
 
-        await Assert.ThrowsAsync<ConcurrencyConflictException>(() => second.SaveAsync(copy2));
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() => new YesSqlUnitOfWork(secondSession).CommitAsync());
     }
 
     [Fact]

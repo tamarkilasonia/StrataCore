@@ -15,7 +15,7 @@ public sealed class DocumentServiceTests
 
     public DocumentServiceTests()
     {
-        _service = new DocumentService(_repository, _currentUser, new FakeUserDirectory(), _clock);
+        _service = new DocumentService(_repository, _currentUser, new FakeUserDirectory(), new FakeUnitOfWork(), _clock);
     }
 
     private async Task<ManagedDocument> CreateAsync(string title, ConfidentialityLevel level = ConfidentialityLevel.Internal, params string[] tags)

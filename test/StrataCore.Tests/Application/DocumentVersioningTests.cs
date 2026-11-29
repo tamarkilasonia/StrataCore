@@ -22,7 +22,7 @@ public sealed class DocumentVersioningTests : IDisposable
     public DocumentVersioningTests()
     {
         _store = new FileSystemDocumentContentStore(_folder);
-        _documents = new DocumentService(_repository, _currentUser, new FakeUserDirectory(), _clock);
+        _documents = new DocumentService(_repository, _currentUser, new FakeUserDirectory(), new FakeUnitOfWork(), _clock);
         _versioning = new DocumentVersioningService(_documents, _store, _currentUser, _clock, new DocumentStorageOptions { MaxFileSizeBytes = 1024 });
     }
 

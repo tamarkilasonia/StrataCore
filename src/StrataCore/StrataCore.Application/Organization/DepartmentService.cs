@@ -35,15 +35,18 @@ public sealed class DepartmentService
     private readonly IDepartmentRepository _repository;
     private readonly ICurrentUserAccessor _currentUserAccessor;
     private readonly IUserDirectory _userDirectory;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
 
     public DepartmentService(
         IDepartmentRepository repository,
         ICurrentUserAccessor currentUserAccessor,
         IUserDirectory userDirectory,
+        IUnitOfWork unitOfWork,
         TimeProvider timeProvider)
     {
         _repository = repository;
+        _unitOfWork = unitOfWork;
         _currentUserAccessor = currentUserAccessor;
         _userDirectory = userDirectory;
         _timeProvider = timeProvider;
@@ -97,6 +100,7 @@ public sealed class DepartmentService
         }
 
         await _repository.SaveAsync(created.Value);
+        await _unitOfWork.CommitAsync();
 
         return created;
     }
@@ -129,6 +133,7 @@ public sealed class DepartmentService
         }
 
         await _repository.DeleteAsync(found.Value);
+        await _unitOfWork.CommitAsync();
 
         return Result.Success();
     }
@@ -189,6 +194,15 @@ public sealed class DepartmentService
         }
 
         await _repository.SaveAsync(found.Value);
+
+        try
+        {
+            await _unitOfWork.CommitAsync();
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return Error.Conflict("Department.ConcurrentChange", "The department was changed by someone else in the meantime. Reload it and try again.");
+        }
 
         return found;
     }
