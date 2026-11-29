@@ -14,7 +14,7 @@
     "js-cookie": "2.2.1",
     "monaco-editor": "^0.23.0",
     "popper.js": "1.16.1",
-    "sortablejs": "^1.13.0",
+    "sortablejs": "^1.15.7",
     "trumbowyg": "2.23.0",
     "vue": "^2.6.12",
     "vue-multiselect": "^2.1.6",
