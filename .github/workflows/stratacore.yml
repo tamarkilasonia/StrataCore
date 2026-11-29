@@ -1,0 +1,25 @@
+name: StrataCore
+
+on:
+  push:
+    branches: [ stratacore-development, 'feature/**' ]
+    paths: [ 'src/StrataCore/**', 'test/StrataCore.Tests/**', 'StrataCore.slnx', '.github/workflows/stratacore.yml' ]
+  pull_request:
+    branches: [ stratacore-development ]
+    paths: [ 'src/StrataCore/**', 'test/StrataCore.Tests/**', 'StrataCore.slnx', '.github/workflows/stratacore.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build StrataCore.slnx -c Release
+      - name: Test
+        run: dotnet test --project test/StrataCore.Tests/StrataCore.Tests.csproj -c Release --no-build

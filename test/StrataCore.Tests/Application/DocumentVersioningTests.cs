@@ -53,11 +53,11 @@ public sealed class DocumentVersioningTests : IDisposable
         Assert.Equal("application/pdf", first.Value.File.ContentType);
         Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(s_pdf)), first.Value.File.Sha256);
 
-        var (version, stream) = (await _versioning.OpenAsync(id, null)).Value;
+        var (version, stream) = (await _versioning.OpenAsync(id, null, TestContext.Current.CancellationToken)).Value;
         await using (stream)
         {
             using var reader = new MemoryStream();
-            await stream.CopyToAsync(reader);
+            await stream.CopyToAsync(reader, TestContext.Current.CancellationToken);
             Assert.Equal(s_pdf2, reader.ToArray());
             Assert.Equal(second.Value.Number, version.Number);
         }
@@ -96,7 +96,7 @@ public sealed class DocumentVersioningTests : IDisposable
         var big = s_pdf.Concat(new byte[2048]).ToArray();
 
         // The client claims a small length, but the stream holds more than the limit.
-        var result = await _versioning.UploadAsync(id, "big.pdf", 10, new MemoryStream(big), null, false);
+        var result = await _versioning.UploadAsync(id, "big.pdf", 10, new MemoryStream(big), null, false, TestContext.Current.CancellationToken);
 
         Assert.Equal("File.TooLarge", result.FirstError.Code);
         Assert.Empty(Directory.GetFiles(Path.Combine(_folder, id)));
@@ -174,7 +174,7 @@ public sealed class DocumentVersioningTests : IDisposable
 
         _currentUser.User = TestUsers.Bob();
 
-        Assert.Equal(StrataCore.Domain.Common.ErrorKind.NotFound, (await _versioning.OpenAsync(id, null)).FirstError.Kind);
+        Assert.Equal(StrataCore.Domain.Common.ErrorKind.NotFound, (await _versioning.OpenAsync(id, null, TestContext.Current.CancellationToken)).FirstError.Kind);
     }
 
     [Theory]
@@ -200,6 +200,6 @@ public sealed class DocumentVersioningTests : IDisposable
     [Fact]
     public async Task FileStore_RejectsTraversalKeys()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _store.OpenReadAsync("../../secret"));
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.OpenReadAsync("../../secret", TestContext.Current.CancellationToken));
     }
 }

@@ -1,85 +1,149 @@
-# Orchard Core
+# StrataCore
 
-Orchard Core is an open-source, modular, multi-tenant application framework and CMS for ASP.NET Core.
+**StrataCore** is an enterprise document management application built in C# on ASP.NET Core and the
+[Orchard Core Framework](https://github.com/OrchardCMS/OrchardCore). It manages the whole life of a
+document: classification and access control, file versions, multi-stage approval workflows, departments
+and analytics. Everything is available both in a web workspace and through a REST API.
 
-Orchard Core consists of two distinct projects:
+> **Attribution.** This repository is a fork of [Orchard Core](https://github.com/OrchardCMS/OrchardCore)
+> (BSD-3-Clause, © .NET Foundation and Orchard Core contributors). Its history and authorship are preserved,
+> and its original README is in [README.OrchardCore.md](README.OrchardCore.md). StrataCore is the code under
+> [`src/StrataCore`](src/StrataCore) and [`test/StrataCore.Tests`](test/StrataCore.Tests). It uses Orchard Core
+> as its framework for modularity, multi-tenancy, identity, roles and data access.
 
-- __Orchard Core Framework__: An application framework for building modular, multi-tenant applications on ASP.NET Core.
-- __Orchard Core CMS__: A Web Content Management System (CMS) built on top of the Orchard Core Framework.
+## Features
 
-[![BSD-3-Clause License](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![Documentation](https://readthedocs.org/projects/orchardcore/badge/)](https://docs.orchardcore.net/)
-[![Gurubase](https://img.shields.io/badge/Gurubase-Ask%20Orchard%20Core%20Guru-006BFF)](https://gurubase.io/g/orchard-core)
-[![Crowdin](https://badges.crowdin.net/orchard-core/localized.svg)](https://crowdin.com/project/orchard-core)
-[![Discord](https://img.shields.io/discord/551136772243980291?color=%237289DA&label=OrchardCore&logo=discord&logoColor=white&style=flat-square)](https://orchardcore.net/discord)
+| Area | What it does |
+|---|---|
+| **Document management** | Documents with a title, description, category, normalized tags, department and confidentiality level (Public, Internal, Confidential, Restricted). Sharing with users, archiving, full-text title search, filters, sorting and paging, and an audit history of every change. |
+| **Access control** | One policy decides who sees a document: its owner, the users it is shared with, the members of its department for confidential documents, and holders of the classified-access permission. The same rule runs in SQL, so a search never returns a document the user can't see. Documents a user can't see are reported as *not found*, so their existence doesn't leak. |
+| **Version control** | Immutable file versions (0.1, 0.2, …) with a SHA-256 hash each. Expiring check-out locks, check-in, and restoring an old version as a new one. Approval publishes the current file as the next major version (1.0, 2.0, …). |
+| **Upload security** | An allowlist of office, PDF, image and text formats. The media type comes from the extension, never from the client. Magic-number checks reject, for example, an executable renamed to `.pdf`. File names are sanitized, and the size limit is enforced while streaming. Downloads are sent with `nosniff` and an ETag. |
+| **Approval workflows** | Ordered stages, each reviewed by a role, with a number of required approvals and a due time. Built-in rules: the submitter can't approve their own document, each reviewer decides once per stage, and a rejection needs a reason. Overdue reviews are detected, and reviewers get an inbox sorted by urgency. |
+| **Users and departments** | Departments with unique codes, members and a manager. Membership grants access to the department's confidential documents. Users, roles and sign-in come from Orchard Core identity. StrataCore adds its own permissions and maps them to the default roles. |
+| **Dashboard** | Documents by status, confidentiality and department, documents created per day, pending and overdue reviews, approval rate and average review time. The figures are computed from index tables only. |
+| **REST API** | 36 endpoints under `/api/strata`. Errors are RFC 9457 problem details with stable error codes. Clients authenticate with a bearer token or the site cookie, and cookie requests are protected against CSRF. |
 
-## Build Status
+## Architecture
 
-Stable (`release/3.0`):
+StrataCore follows a layered (clean) architecture. The business rules don't depend on any framework:
 
-[![Build status](https://github.com/OrchardCMS/OrchardCore/actions/workflows/release_ci.yml/badge.svg)](https://github.com/OrchardCMS/OrchardCore/actions?query=workflow%3A%22Release+-+CI%22)
-[![NuGet](https://img.shields.io/nuget/v/OrchardCore.Application.Cms.Targets.svg)](https://www.nuget.org/packages/OrchardCore.Application.Cms.Targets)
+```
+src/StrataCore/
+├── StrataCore.Domain/         Aggregates and business rules, with no dependencies
+│                              ManagedDocument, ApprovalWorkflow, ApprovalRequest, Department, Result/Error
+├── StrataCore.Application/    Use cases and ports (interfaces), with no framework dependencies
+│                              DocumentService, DocumentVersioningService, ApprovalService,
+│                              DepartmentService, DashboardService, DocumentAccessPolicy, IUnitOfWork
+├── Modules/                   Orchard Core modules: infrastructure, REST API and screens
+│   ├── StrataCore.Workspace     Permissions, user context, API conventions, workspace shell
+│   ├── StrataCore.Documents     YesSql persistence, file storage, document and version API/UI
+│   ├── StrataCore.Organization  Departments
+│   ├── StrataCore.Approvals     Approval workflows
+│   └── StrataCore.Analytics     Dashboard
+├── Themes/StrataCore.Theme    Workspace layout and styles
+└── StrataCore.Web/            The ASP.NET Core host
+```
 
-Nightly (`main`):
+Key design decisions:
 
-[![Build status](https://github.com/OrchardCMS/OrchardCore/actions/workflows/preview_ci.yml/badge.svg)](https://github.com/OrchardCMS/OrchardCore/actions?query=workflow%3A%22Preview+-+CI%22)
-[![Cloudsmith](https://api-prd.cloudsmith.io/badges/version/orchardcore/preview/nuget/OrchardCore.Application.Cms.Targets/latest/x/?render=true&badge_token=gAAAAABey9hKFD_C-ZIpLvayS3HDsIjIorQluDs53KjIdlxoDz6Ntt1TzvMNJp7a_UWvQbsfN5nS7_0IbxCyqHZsjhmZP6cBkKforo-NqwrH5-E6QCrJ3D8%3D)](https://cloudsmith.io/~orchardcore/repos/preview/packages/detail/nuget/OrchardCore.Application.Cms.Targets/latest/)
+- **Rich domain model.** Aggregates protect their invariants, such as the lifecycle state machine,
+  segregation of duties and check-out rules. Business failures are returned as `Result` values with
+  stable error codes instead of exceptions, and the API maps them to HTTP status codes.
+- **Ports and adapters.** The application layer defines `IDocumentRepository`, `IDocumentContentStore`,
+  `IUnitOfWork` and the other ports. The modules implement them with YesSql and the file system.
+- **Unit of work and optimistic concurrency.** Repositories only stage changes, and each use case commits
+  once. Concurrent edits of the same aggregate are reported as `409 Conflict`.
+- **Database design.** Each aggregate type has its own YesSql collection (document tables) with map index
+  tables. The database indexes match the queries: inbox by role and due date, visibility by owner,
+  confidentiality and department, tags and shares.
+- **Authorization in the application layer.** The web layer turns claims and permissions into a
+  `UserContext`, and the use cases authorize against it, so the rules are unit tested without a web host.
+- **Extensibility.** Modules extend each other through small interfaces. For example, Approvals adds a
+  panel to the document page with `IDocumentPanelProvider`, and Organization adds department memberships
+  to the user context with `IUserContextEnricher`.
 
-## Project Status: v3.0.1
+## Getting started
 
-The software is production-ready and capable of serving large, mission-critical applications. We are not aware of any fundamental bugs or missing features we deem crucial. Orchard Core continues to evolve, with each version bringing new improvements, and keeping up with the cutting-edge of .NET.
+Prerequisites: the .NET SDK listed in [global.json](global.json).
 
-Check out [the Reference of Built-in Modules](https://docs.orchardcore.net/en/latest/reference/) to see what kind of features Orchard Core provides built-in.
+```bash
+# Build StrataCore and the parts of Orchard Core it uses
+dotnet build StrataCore.slnx
 
-See the [issue milestones](https://github.com/OrchardCMS/OrchardCore/milestones) for information on what we have planned for the next releases and what are the priorities.
+# Run the tests
+dotnet test --project test/StrataCore.Tests/StrataCore.Tests.csproj
 
-## Getting Started and Documentation
+# Run the site at http://localhost:5100.
+# The first run sets up a local SQLite site with the StrataCore recipe.
+# The development admin is 'admin', with the password in STRATA_ADMIN_PASSWORD (default 'Password1!').
+src/StrataCore/scripts/run-dev.sh
+```
 
-The documentation can be accessed under <https://docs.orchardcore.net/>. See the homepage for an overview, and [the getting started docs](https://docs.orchardcore.net/en/latest/getting-started/) on how to start building apps with Orchard Core. If you'd just like to test drive Orchard Core as a user, check out [Test drive Orchard Core](https://docs.orchardcore.net/en/latest/getting-started/test-drive-orchard-core/).
+To set the site up by hand instead, run `dotnet run --project src/StrataCore/StrataCore.Web` and choose
+the **StrataCore** recipe in the setup screen. Reset the local site with `rm -rf src/StrataCore/StrataCore.Web/App_Data`.
 
-## Help and Support
+Configuration (`appsettings.json`, section `OrchardCore:StrataCore:Documents`):
 
-Need assistance with Orchard Core? We've got you covered! Here are several ways to connect with our community for support:
+| Setting | Default | Description |
+|---|---|---|
+| `MaxFileSizeBytes` | `26214400` (25 MB) | The largest file accepted for a version. |
+| `CheckOutDuration` | `08:00:00` | How long a check-out lock lasts. |
 
-- **Search for Answers:** Use the [Gurubase AI model](https://gurubase.io/g/orchard-core) to find answers to your questions quickly.
-- **Report Bugs or Suggest Features:** If you've encountered a bug or have an idea for a new feature, please open an issue in our [issue tracker](https://github.com/OrchardCMS/OrchardCore/issues).
-- **Ask Questions or Get Feedback:** For guidance on specific tasks or to receive feedback on your code, feel free to start a [discussion](https://github.com/OrchardCMS/OrchardCore/discussions) with the community.
-- **Join the Conversation:** Connect with other Orchard Core users in real-time on our [Discord server](https://orchardcore.net/discord) to chat and share ideas.
+## Using the REST API
 
-We're here to help you succeed with Orchard Core!
+Sign in, then call the API with the cookie and the antiforgery token returned by `GET /api/strata/session`.
+Bearer tokens from the Orchard Core OpenID feature also work, and don't need the antiforgery header.
+[`src/StrataCore/scripts`](src/StrataCore/scripts) contains `login.sh` and `api.sh` helpers:
 
-## Get in Touch
+```bash
+cd src/StrataCore/scripts
+./login.sh admin 'Password1!' /tmp/jar
+./api.sh /tmp/jar POST api/strata/documents '{"title":"Travel policy","confidentiality":"Internal","tags":["hr"]}'
+./api.sh /tmp/jar GET "api/strata/documents?q=travel&sort=Title"
+```
 
-- [X (Twitter)](https://twitter.com/orchardcms)
-- [LinkedIn](https://orchardcore.net/linkedin)
-- [Facebook](https://www.facebook.com/OrchardCore)
-- [Discord](https://orchardcore.net/discord)
-- Please report security issues privately, via email, to [contact@orchardcore.net](mailto:contact@orchardcore.net).
+| Resource | Endpoints |
+|---|---|
+| Session | `GET /api/strata/session` |
+| Documents | `GET, POST /documents` · `GET, PUT /documents/{id}` · `GET /documents/{id}/history` · `POST /documents/{id}/archive`, `/unarchive` · `POST /documents/{id}/shares` · `DELETE /documents/{id}/shares/{userId}` |
+| Versions | `GET, POST /documents/{id}/versions` (multipart) · `POST /documents/{id}/versions/{number}/restore` · `GET /documents/{id}/versions/{number}/content` · `GET /documents/{id}/content` · `POST, DELETE /documents/{id}/checkout` |
+| Approvals | `GET, POST /workflows` · `PUT /workflows/{id}` · `POST /documents/{id}/submit` · `GET /documents/{id}/approvals` · `GET /approvals/inbox` · `GET /approvals/{id}` · `POST /approvals/{id}/decision` · `POST /approvals/{id}/cancel` |
+| Departments | `GET, POST /departments` · `GET /departments/mine` · `GET, PUT, DELETE /departments/{id}` · `POST /departments/{id}/members` · `DELETE /departments/{id}/members/{userId}` · `PUT /departments/{id}/manager` |
+| Dashboard | `GET /dashboard?days=30` |
 
-### Local Communities
+All paths are relative to `/api/strata`. Example error:
 
-中文资源
+```json
+{ "status": 409, "title": "The document is archived and read only.", "code": "Document.Archived" }
+```
 
-[![Orchard Core CN 中文讨论组](https://docs.orchardcore.net/en/latest/assets/images/orchard-core-cn-community-logo.png)](https://shang.qq.com/wpa/qunwpa?idkey=48721591a71ee7586316604a7a4ee99d26fd977c6120370a06585085a5936f62)
+## Permissions
 
-## Contributing
+| Permission | Granted by default to | Allows |
+|---|---|---|
+| Access the StrataCore workspace | Authenticated | Seeing the workspace and the public and internal documents |
+| Create documents and manage own documents | Author, Contributor | Creating documents and editing one's own |
+| Manage all documents | Editor, Administrator | Editing, archiving and unlocking any document |
+| View confidential and restricted documents | Editor, Administrator | Seeing every document |
+| Manage departments | Administrator | Creating departments and managing their members |
+| Manage approval workflows | Administrator | Defining workflows |
 
-It's great that you're thinking about contributing to Orchard Core! You'd join [our wonderful community of contributors](https://docs.orchardcore.net/en/latest/community/contributors/).
+Reviewers are chosen by role: a stage reviewed by `Editor` appears in the inbox of every user with the
+Editor role, except the submitter.
 
-Check out the docs [on contributing to Orchard Core](https://docs.orchardcore.net/en/latest/contributing/).
+## Testing
 
-## Preview Package Feed
+`test/StrataCore.Tests` holds over 110 tests:
 
-[![Hosted By: Cloudsmith](https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=for-the-badge)](https://cloudsmith.com)
+- **Domain:** aggregates, the lifecycle state machine, tag and text validation, and serialization round trips.
+- **Application:** every use case, with in-memory repositories that store JSON, so state never leaks
+  between calls through object references.
+- **Integration:** the YesSql repositories on a real SQLite database created by the real migrations. These
+  tests include a matrix showing that the SQL visibility filter returns exactly what the access policy
+  allows for every kind of user, optimistic concurrency conflicts, the approval inbox query, and a
+  regression test for multi-aggregate commits.
 
-NuGet package repository hosting for the preview feed is graciously provided by [Cloudsmith](https://cloudsmith.com). Check out [the docs on using the preview package feed](https://docs.orchardcore.net/en/latest/getting-started/preview-package-source/).
+## License
 
-Cloudsmith is the only fully hosted, cloud-native, universal package management solution, that enables your organization to create, store, and share packages in any format, to any place, with total confidence.
-
-## Code of Conduct
-
-See [our Code of Conduct](https://docs.orchardcore.net/en/latest/contributing/#code-of-conduct).
-
-## .NET Foundation
-
-This project is supported by the [.NET Foundation](http://www.dotnetfoundation.org).
+StrataCore is distributed under the [BSD-3-Clause license](LICENSE) of the Orchard Core project it builds upon.
