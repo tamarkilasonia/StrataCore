@@ -34,7 +34,8 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<DocumentMigrations>();
 
         services.AddScoped<IUnitOfWork, YesSqlUnitOfWork>();
-        services.AddScoped<IDocumentRepository, YesSqlDocumentRepository>();
+        services.AddScoped<YesSqlDocumentRepository>();
+        services.AddScoped<IDocumentRepository>(sp => sp.GetRequiredService<YesSqlDocumentRepository>());
         services.AddScoped<DocumentService>();
         services.AddScoped<DocumentVersioningService>();
         services.AddSingleton<IDocumentContentStore, FileSystemDocumentContentStore>();

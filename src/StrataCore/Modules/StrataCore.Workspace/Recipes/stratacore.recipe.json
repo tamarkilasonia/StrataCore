@@ -32,7 +32,8 @@
         "StrataCore.Workspace",
         "StrataCore.Documents",
         "StrataCore.Organization",
-        "StrataCore.Approvals"
+        "StrataCore.Approvals",
+        "StrataCore.Analytics"
       ]
     },
     {

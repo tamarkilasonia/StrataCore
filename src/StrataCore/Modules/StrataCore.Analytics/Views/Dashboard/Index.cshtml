@@ -1,0 +1,95 @@
+@model Dashboard
+@{
+    Title.AddSegment(T["Dashboard"]);
+    var maxDaily = Math.Max(1, Model.CreatedPerDay.Max(d => d.Count));
+    var maxStatus = Math.Max(1, Model.ByStatus.Max(c => c.Count));
+    var maxDepartment = Math.Max(1, Model.ByDepartment.Count == 0 ? 1 : Model.ByDepartment.Max(c => c.Count));
+}
+
+<div class="strata-page-header">
+    <div>
+        <h1>@T["Dashboard"]</h1>
+        <p>@T["The documents you can see and the approval activity of the last {0} days.", Model.PeriodDays]</p>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label for="days" class="form-label mb-0">@T["Period"]</label>
+        <select id="days" name="days" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var days in new[] { 7, 30, 90, 365 })
+            {
+                <option value="@days" selected="@(days == Model.PeriodDays)">@T["{0} days", days]</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">@T["Apply"]</button></noscript>
+    </form>
+</div>
+
+<div class="strata-stats">
+    <div class="strata-stat"><div class="strata-stat-label">@T["Documents"]</div><div class="strata-metric">@Model.TotalDocuments</div></div>
+    <div class="strata-stat"><div class="strata-stat-label">@T["Created in period"]</div><div class="strata-metric">@Model.CreatedInPeriod</div></div>
+    <div class="strata-stat"><div class="strata-stat-label">@T["Pending reviews"]</div><div class="strata-metric">@Model.PendingApprovals</div></div>
+    <div class="strata-stat"><div class="strata-stat-label">@T["Overdue reviews"]</div><div class="strata-metric @(Model.OverdueApprovals > 0 ? "text-danger" : null)">@Model.OverdueApprovals</div></div>
+    <div class="strata-stat"><div class="strata-stat-label">@T["Approval rate"]</div><div class="strata-metric">@(Model.ApprovalRate is { } rate ? $"{rate:P0}" : "-")</div></div>
+    <div class="strata-stat"><div class="strata-stat-label">@T["Average review time"]</div><div class="strata-metric">@(Model.AverageReviewHours is { } hours ? T["{0} h", hours] : "-")</div></div>
+</div>
+
+<section class="strata-card">
+    <h2>@T["Documents created per day"]</h2>
+    <div class="strata-chart" role="img" aria-label="@T["Documents created per day, from {0} to {1}", Model.CreatedPerDay[0].Day, Model.CreatedPerDay[^1].Day]">
+        @foreach (var day in Model.CreatedPerDay)
+        {
+            <span style="height: @(day.Count * 100 / maxDaily)%" title="@day.Day: @day.Count"></span>
+        }
+    </div>
+    <div class="d-flex justify-content-between small text-muted mt-1">
+        <span>@Model.CreatedPerDay[0].Day</span>
+        <span>@Model.CreatedPerDay[^1].Day</span>
+    </div>
+</section>
+
+<div class="row g-3 mt-0">
+    <div class="col-md-4">
+        <section class="strata-card h-100">
+            <h2>@T["By status"]</h2>
+            @foreach (var count in Model.ByStatus)
+            {
+                <div class="d-flex justify-content-between small"><span>@count.Name</span><span>@count.Count</span></div>
+                <div class="strata-bar mb-2"><span style="width: @(count.Count * 100 / maxStatus)%"></span></div>
+            }
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="strata-card h-100">
+            <h2>@T["By confidentiality"]</h2>
+            <table class="table strata-table mb-0">
+                <tbody>
+                    @foreach (var count in Model.ByConfidentiality)
+                    {
+                        <tr>
+                            <td><span class="strata-badge strata-badge-@count.Name.ToLowerInvariant()">@count.Name</span></td>
+                            <td class="text-end">@count.Count</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="strata-card h-100">
+            <h2>@T["By department"]</h2>
+            @if (Model.ByDepartment.Count == 0)
+            {
+                <p class="text-muted mb-0">@T["No document belongs to a department yet."]</p>
+            }
+            @foreach (var count in Model.ByDepartment)
+            {
+                <div class="d-flex justify-content-between small"><span>@count.Name</span><span>@count.Count</span></div>
+                <div class="strata-bar mb-2"><span style="width: @(count.Count * 100 / maxDepartment)%"></span></div>
+            }
+        </section>
+    </div>
+</div>
+
+<section class="strata-card">
+    <h2>@T["Reviews closed in the period"]</h2>
+    <p class="mb-0">@T["{0} approved, {1} rejected.", Model.ApprovedInPeriod, Model.RejectedInPeriod]</p>
+</section>

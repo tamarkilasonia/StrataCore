@@ -21,7 +21,7 @@ public sealed class WorkspaceNavigation : NamedNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Home"], "1", item => item
+        builder.Add(S["Home"], "0", item => item
             .Action("Index", "Home", "StrataCore.Workspace")
             .Permission(StrataPermissions.AccessWorkspace)
             .Id("strata-home"));

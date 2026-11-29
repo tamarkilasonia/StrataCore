@@ -107,6 +107,23 @@ public sealed class YesSqlDocumentRepository : IDocumentRepository
     }
 
     /// <summary>
+    /// Returns the index rows of the documents in <paramref name="visibility"/>, without loading the documents,
+    /// for aggregations such as the dashboard.
+    /// </summary>
+    public async Task<IReadOnlyList<StrataDocumentIndex>> ListIndexRowsAsync(DocumentVisibility visibility)
+    {
+        ArgumentNullException.ThrowIfNull(visibility);
+
+        var filter = await BuildVisibilityFilterAsync(visibility);
+
+        var query = filter is null
+            ? _session.QueryIndex<StrataDocumentIndex>(collection: StrataCollections.Documents)
+            : _session.QueryIndex(filter, collection: StrataCollections.Documents);
+
+        return (await query.ListAsync()).ToList();
+    }
+
+    /// <summary>
     /// Translates <see cref="DocumentVisibility"/> to a predicate, or returns <see langword="null"/> when everything is visible.
     /// </summary>
     private async Task<Expression<Func<StrataDocumentIndex, bool>>> BuildVisibilityFilterAsync(DocumentVisibility visibility)
