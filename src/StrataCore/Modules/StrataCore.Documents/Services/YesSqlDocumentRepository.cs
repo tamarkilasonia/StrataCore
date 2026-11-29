@@ -31,17 +31,8 @@ public sealed class YesSqlDocumentRepository : IDocumentRepository
     {
         ArgumentNullException.ThrowIfNull(document);
 
+        // Staged only: the use case commits with 'IUnitOfWork', together with the other aggregates it changed.
         await _session.SaveAsync(document, checkConcurrency: true, collection: StrataCollections.Documents);
-
-        try
-        {
-            // Commits now, so that a concurrent change is reported to the use case instead of failing the request later.
-            await _session.SaveChangesAsync();
-        }
-        catch (ConcurrencyException exception)
-        {
-            throw new ConcurrencyConflictException("The document was changed by another request.", exception);
-        }
     }
 
     public async Task<PagedResult<ManagedDocument>> SearchAsync(DocumentSearchCriteria criteria, DocumentVisibility visibility, PageRequest page)

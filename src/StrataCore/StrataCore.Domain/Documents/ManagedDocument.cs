@@ -402,6 +402,90 @@ public sealed class ManagedDocument
         return added;
     }
 
+    /// <summary>
+    /// Freezes the document for review. It needs a file, and no one else may be editing it.
+    /// </summary>
+    public Result SubmitForReview(Actor actor, DateTime utcNow, string workflowName)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+
+        if (CurrentVersion is null)
+        {
+            return Error.Conflict("Document.NoFile", "Upload a file before submitting the document for review.");
+        }
+
+        if (IsCheckedOutByOther(actor.UserId, utcNow))
+        {
+            return CheckedOutError(utcNow);
+        }
+
+        var transition = TransitionTo(DocumentStatus.InReview);
+
+        if (transition.Failed)
+        {
+            return transition;
+        }
+
+        CheckOut = null;
+        Record(DocumentActivityKind.SubmittedForReview, actor, utcNow, workflowName);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Approves the document and publishes its current file as the next major version.
+    /// </summary>
+    public Result<DocumentVersion> Approve(Actor actor, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+
+        var transition = TransitionTo(DocumentStatus.Approved);
+
+        if (transition.Failed)
+        {
+            return Result<DocumentVersion>.From(transition);
+        }
+
+        var current = CurrentVersion!;
+        var published = AppendVersion(current.Number.NextMajor(), current.File, $"Published from version {current.Number}", actor, utcNow);
+
+        Record(DocumentActivityKind.Approved, actor, utcNow, $"Version {published.Value.Number}");
+
+        return published;
+    }
+
+    public Result Reject(Actor actor, string reason, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+
+        var transition = TransitionTo(DocumentStatus.Rejected);
+
+        if (transition.Succeeded)
+        {
+            Record(DocumentActivityKind.Rejected, actor, utcNow, reason);
+        }
+
+        return transition;
+    }
+
+    /// <summary>
+    /// Ends the review without a decision: the document is a draft again.
+    /// </summary>
+    public Result WithdrawFromReview(Actor actor, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+
+        if (Status != DocumentStatus.InReview)
+        {
+            return Error.Conflict("Document.NotInReview", "The document isn't in review.");
+        }
+
+        TransitionTo(DocumentStatus.Draft);
+        Record(DocumentActivityKind.ReviewWithdrawn, actor, utcNow);
+
+        return Result.Success();
+    }
+
     private Result<DocumentVersion> AppendVersion(VersionNumber number, StoredFile file, string? comment, Actor actor, DateTime utcNow)
     {
         if (_versions.Count >= MaxVersions)

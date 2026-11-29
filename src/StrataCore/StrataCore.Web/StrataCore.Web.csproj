@@ -29,6 +29,7 @@
     <ProjectReference Include="..\Modules\StrataCore.Workspace\StrataCore.Workspace.csproj" />
     <ProjectReference Include="..\Modules\StrataCore.Documents\StrataCore.Documents.csproj" />
     <ProjectReference Include="..\Modules\StrataCore.Organization\StrataCore.Organization.csproj" />
+    <ProjectReference Include="..\Modules\StrataCore.Approvals\StrataCore.Approvals.csproj" />
     <ProjectReference Include="..\Themes\StrataCore.Theme\StrataCore.Theme.csproj" />
   </ItemGroup>
 

@@ -11,8 +11,8 @@ public interface IDocumentRepository
     Task<ManagedDocument?> FindAsync(string documentId);
 
     /// <summary>
-    /// Saves a new or changed document. Fails with a concurrency error when the document was changed by
-    /// another request since it was loaded.
+    /// Stages a new or changed document, committed by <see cref="IUnitOfWork.CommitAsync"/>, which fails
+    /// when the document was changed by another request since it was loaded.
     /// </summary>
     Task SaveAsync(ManagedDocument document);
 

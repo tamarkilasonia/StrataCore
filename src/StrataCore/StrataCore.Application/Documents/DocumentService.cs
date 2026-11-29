@@ -13,15 +13,18 @@ public sealed class DocumentService
     private readonly IDocumentRepository _repository;
     private readonly ICurrentUserAccessor _currentUserAccessor;
     private readonly IUserDirectory _userDirectory;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
 
     public DocumentService(
         IDocumentRepository repository,
         ICurrentUserAccessor currentUserAccessor,
         IUserDirectory userDirectory,
+        IUnitOfWork unitOfWork,
         TimeProvider timeProvider)
     {
         _repository = repository;
+        _unitOfWork = unitOfWork;
         _currentUserAccessor = currentUserAccessor;
         _userDirectory = userDirectory;
         _timeProvider = timeProvider;
@@ -45,6 +48,7 @@ public sealed class DocumentService
         if (created.Succeeded)
         {
             await _repository.SaveAsync(created.Value);
+            await _unitOfWork.CommitAsync();
         }
 
         return created;
@@ -140,6 +144,7 @@ public sealed class DocumentService
         try
         {
             await _repository.SaveAsync(document);
+            await _unitOfWork.CommitAsync();
         }
         catch (ConcurrencyConflictException)
         {

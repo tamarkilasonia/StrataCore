@@ -1,0 +1,69 @@
+@model StrataCore.Approvals.Services.ApprovalPanelViewModel
+
+<section class="strata-card">
+    <h2>@T["Approval"]</h2>
+
+    @if (Model.CanSubmit && Model.Workflows.Count > 0)
+    {
+        <form asp-area="StrataCore.Approvals" asp-controller="Approvals" asp-action="Submit" asp-route-documentId="@Model.Document.DocumentId" method="post" class="d-flex gap-2 mb-3">
+            <label for="workflowId" class="visually-hidden">@T["Workflow"]</label>
+            <select id="workflowId" name="workflowId" class="form-select form-select-sm" style="max-width: 320px">
+                @foreach (var workflow in Model.Workflows)
+                {
+                    <option value="@workflow.WorkflowId">@workflow.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">@T["Submit for review"]</button>
+        </form>
+    }
+    else if (Model.Document.CurrentVersion is null)
+    {
+        <p class="text-muted">@T["Upload a file to submit the document for review."]</p>
+    }
+
+    @if (Model.Requests.Count == 0)
+    {
+        <p class="text-muted mb-0">@T["The document was never submitted for review."]</p>
+    }
+    @foreach (var request in Model.Requests)
+    {
+        <div class="border-top pt-2 mt-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>@request.WorkflowName</strong>
+                    <span class="strata-badge strata-badge-@request.Status.ToString().ToLowerInvariant()">@request.Status</span>
+                    @if (request.IsPending)
+                    {
+                        <span class="small text-muted">
+                            @T["Stage {0}: {1}, reviewed by {2}", request.CurrentStageIndex + 1, request.CurrentStage!.Name, request.CurrentStage.RequiredRole]
+                            @if (request.IsOverdue(Model.UtcNow))
+                            {
+                                <span class="text-danger">@T["(overdue)"]</span>
+                            }
+                        </span>
+                    }
+                </div>
+                @if (request.IsPending && (request.SubmittedById == Model.CurrentUserId || Model.CanCancelAny))
+                {
+                    <form asp-area="StrataCore.Approvals" asp-controller="Approvals" asp-action="Cancel" asp-route-id="@request.RequestId" method="post">
+                        <input type="hidden" name="documentId" value="@Model.Document.DocumentId" />
+                        <button type="submit" class="btn btn-sm btn-link text-danger">@T["Cancel review"]</button>
+                    </form>
+                }
+            </div>
+            <ul class="small list-unstyled mb-0 mt-1">
+                @foreach (var decision in request.Decisions)
+                {
+                    <li>
+                        @(decision.Approved ? "✓" : "✗") @decision.UserName, @request.Stages[decision.StageIndex].Name,
+                        @decision.DecidedUtc.ToString("yyyy-MM-dd HH:mm")
+                        @if (!string.IsNullOrEmpty(decision.Comment))
+                        {
+                            <span class="text-muted">: @decision.Comment</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</section>

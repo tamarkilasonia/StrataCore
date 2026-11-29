@@ -21,6 +21,9 @@ public static class Capability
     /// <summary>Create departments and manage their members.</summary>
     public const string ManageDepartments = "StrataManageDepartments";
 
+    /// <summary>Define and change approval workflows.</summary>
+    public const string ManageApprovalWorkflows = "StrataManageApprovalWorkflows";
+
     public static IReadOnlyList<string> All { get; } =
     [
         AccessWorkspace,
@@ -28,5 +31,6 @@ public static class Capability
         ManageAllDocuments,
         AccessClassifiedDocuments,
         ManageDepartments,
+        ManageApprovalWorkflows,
     ];
 }

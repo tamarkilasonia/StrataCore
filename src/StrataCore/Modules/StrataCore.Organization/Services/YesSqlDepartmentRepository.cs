@@ -37,13 +37,13 @@ public sealed class YesSqlDepartmentRepository : IDepartmentRepository
 
     public async Task SaveAsync(Department department)
     {
-        await _session.SaveAsync(department, collection: OrganizationCollections.Departments);
-        await _session.SaveChangesAsync();
+        await _session.SaveAsync(department, checkConcurrency: true, collection: OrganizationCollections.Departments);
     }
 
-    public async Task DeleteAsync(Department department)
+    public Task DeleteAsync(Department department)
     {
         _session.Delete(department, OrganizationCollections.Departments);
-        await _session.SaveChangesAsync();
+
+        return Task.CompletedTask;
     }
 }
