@@ -231,3 +231,6 @@ BenchmarkDotNet.Artifacts
 .playwright-cli
 .playwright-mcp
 .claude/*
+
+# Editor settings stay local.
+.vscode/
